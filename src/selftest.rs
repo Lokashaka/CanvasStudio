@@ -4,6 +4,7 @@ use crate::app::*;
 use crate::brush::{Group, SymMode};
 use crate::engine::*;
 use crate::gl::M3;
+use crate::lang::{self, Lang};
 use crate::{files, pen, pixels, widgets};
 use eframe::egui::*;
 use std::cell::RefCell;
@@ -36,7 +37,7 @@ thread_local! { static SHOT: RefCell<Option<&'static str>> = const { RefCell::ne
 
 fn script() -> std::collections::VecDeque<(String, Step)> {
     let mut b = B(Default::default()); let line = |x0: f64, y0: f64, x1: f64, y1: f64, n: usize| (0..=n).map(move |i| { let t = i as f64 / n as f64; (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t) }).collect::<Vec<_>>();
-    b.idle(8); b.go("siap", |a| { if files::autosave_path().exists() { ck(matches!(a.dialogs, Some(Dialog::Recover)), "menawarkan pemulihan saat dibuka"); } a.dialogs = None; a.p = Prefs::default(); a.e.new_doc(1200, 1200, 300, [1.0; 3], true); a.after_open(); a.p.main = [0.0; 3]; }); b.idle(3);
+    b.idle(8); b.go("siap", |a| { if files::autosave_path().exists() { ck(matches!(a.dialogs, Some(Dialog::Recover)), "menawarkan pemulihan saat dibuka"); } a.dialogs = None; a.p = Prefs::default(); lang::set(Lang::En); a.e.new_doc(1200, 1200, 300, [1.0; 3], true); a.after_open(); a.p.main = [0.0; 3]; }); b.idle(3);
     // goresan mouse
     b.drag(line(200., 300., 1000., 300., 24)); b.go("goresan mouse", |a| { let p = img(a); let row = |x: usize| (260..340).filter(|y| p[(y * 1200 + x) * 4] < 128).count(); ck((6..=10).contains(&row(600)), format!("tebal garis {} px, harusnya sekitar 8", row(600))); ck(row(204) < row(600), "ujung meruncing"); ck(row(990) >= 1, "garis sampai ke ujung"); ck(row(1030) == 0, "tidak kelebihan"); });
     b.key(Key::Z, Modifiers::COMMAND); b.go("undo", |a| ck(dark(&img(a)) == 0, "Ctrl+Z menghapus goresan")); b.key(Key::Y, Modifiers::COMMAND); b.go("redo", |a| ck(dark(&img(a)) > 3000, "Ctrl+Y mengembalikan goresan"));
@@ -79,6 +80,16 @@ fn script() -> std::collections::VecDeque<(String, Step)> {
     b.shot("3-kuas"); b.go("", |a| { a.set_tool(Tool::Paint(Group::Paint)); a.sym.mode = SymMode::Radial; a.sym.n = 8; a.e.new_doc(1000, 1000, 300, [1.0; 3], true); a.after_open(); a.p.cur.insert(Group::Paint, 8); }); b.pen((0..=24).map(|k| (520. + k as f64 * 14., 480. - (k as f64 * 0.3).sin() * 90., 0.8)).collect(), false); b.shot("4-simetri");
     b.go("simetri", |a| { let p = img(a); let f = |x: f64, y: f64| p[((y as usize) * 1000 + x as usize) * 4 + 1]; ck((f(700., 420.) as i32 - f(300., 580.) as i32).abs() < 40, "salinan simetri setara"); a.sym.mode = SymMode::Off; });
     b.go("", |a| a.dialogs = Some(Dialog::New)); b.shot("5-kanvas-baru"); b.go("", |a| a.dialogs = Some(Dialog::Prefs)); b.shot("6-pengaturan"); b.go("", |a| a.dialogs = Some(Dialog::About)); b.shot("11-tentang"); b.go("", |a| { let t = TextInfo { text: "Halo".into(), font: "Arial".into(), size: 90., bold: true, italic: false, align: 0, spacing: 1.2, color: [0.; 3], x: 40., y: 40. }; a.dialogs = Some(Dialog::Text { t, id: None, filter: String::new() }); }); b.shot("9-teks"); b.go("", |a| { a.dialogs = None; a.run(Cmd::FHsl); }); b.shot("7-filter"); b.go("", |a| { a.e.end_filter(false, ""); a.dialogs = None; });
+    // Buka semua alat, menu, dan dialog dalam dua bahasa, lalu cari teks yang tertinggal di bahasa lain.
+    for (k, l) in [Lang::En, Lang::Id].into_iter().enumerate() {
+        b.go("", move |a| { a.p = Prefs { lang: l, ..Default::default() }; lang::set(l); a.e.new_doc(600, 400, 300, [1.0; 3], true); a.after_open(); a.e.add_group(); a.e.add_layer(); a.e.add_mask(); a.toast = None; SEEN.with(|s| s.borrow_mut().clear()); SCAN.with(|s| s.set(true)); });
+        for i in 0..TOOLS.len() { b.go("", move |a| { a.set_tool(TOOLS[i].0); a.p.shape = if i % 2 == 0 { crate::raster::Shape::Rect } else { crate::raster::Shape::Polygon }; a.p.shape_fill = true; }); b.idle(2); }
+        for m in 0..7 { b.ev("", move |_, e| { let n = [["File", "Edit", "Layer", "Selection", "Filter", "View", "Help"], ["File", "Edit", "Layer", "Seleksi", "Filter", "Tampilan", "Bantuan"]][k][m]; let p = SEEN.with(|s| s.borrow().iter().filter(|x| x.0 == n && x.1.y < 40.0).map(|x| x.1).next()); ck(p.is_some(), format!("menu {n} ada")); if let Some(p) = p { e.push(Event::PointerMoved(p)); e.push(btn(p, true, Modifiers::NONE)); e.push(btn(p, false, Modifiers::NONE)); } }); b.idle(3); if m == 2 { b.shot(["12-menu-en", "13-menu-id"][k]); } b.key(Key::Escape, Modifiers::NONE); }
+        for i in 0..20 { b.go("", move |a| { let s = String::new; a.dialogs = Some(match i { 0 => Dialog::New, 1 => Dialog::Canvas { w: 9, h: 9, ax: 1, ay: 1 }, 2 => Dialog::Image { w: 9, h: 9, lock: true }, 3..=8 => { a.e.begin_filter(); Dialog::Filter { kind: [0, 1, 2, 3, 5, 6][i - 3], p: [2.0; 4] } } 9..=11 => Dialog::Export { kind: i - 8, quality: 90.0, scale: 100.0, paper: true }, 12 => Dialog::Prefs, 13 => Dialog::Keys, 14 => Dialog::About, 15 => Dialog::Unsaved(Next::New), 16 => Dialog::Recover, 17 => Dialog::Rename { id: 1, name: s() }, 18 => Dialog::SelNum { what: 2, px: 5.0 }, _ => Dialog::Text { t: TextInfo { text: s(), font: "Arial".into(), size: 90., bold: true, italic: false, align: 0, spacing: 1.2, color: [0.; 3], x: 40., y: 40. }, id: None, filter: s() } }); }); b.idle(3); if i == 12 { b.shot(["14-pengaturan-en", "15-pengaturan-id"][k]); } if i == 13 { b.idle(20); b.shot(["16-shortcut-en", "17-shortcut-id"][k]); } b.go("", move |a| { if (3..=8).contains(&i) { a.e.end_filter(false, ""); } a.dialogs = None; }); }
+        b.go("", |a| { a.e.fill([0.0; 3]); a.run(Cmd::Undo); }); b.idle(2); b.go("", |a| a.run(Cmd::Redo)); b.idle(2); b.go("", |a| { a.run(Cmd::Grow); }); b.idle(2);
+        b.go("bahasa", move |a| { SCAN.with(|s| s.set(false)); let bad = &lang::only()[k]; let keys: Vec<&str> = CMDS.iter().map(|c| c.2).collect(); let seen = SEEN.with(|s| s.borrow().iter().map(|x| x.0.clone()).collect::<std::collections::BTreeSet<_>>()); ck(seen.len() > 200, format!("cukup banyak teks terkumpul ({})", seen.len())); let v: Vec<_> = seen.iter().filter(|t| !keys.contains(&t.as_str()) && !["Language / Bahasa", "Edit", "Radius"].contains(&t.as_str()) && lang::words(t).any(|w| bad.contains(&w))).collect(); ck(v.is_empty(), format!("{l:?}: teks bahasa lain {v:?}")); a.dialogs = None; a.toast = None; });
+    }
+    b.go("", |a| { a.p = Prefs::default(); lang::set(Lang::En); });
     // Menggerakkan kursor sungguhan. Lewati dengan CANVASSTUDIO_TANPA_PEN bila komputer sedang dipakai.
     if std::env::var_os("CANVASSTUDIO_TANPA_PEN").is_none() {
     // pen sungguhan lewat Windows
@@ -96,6 +107,13 @@ fn script() -> std::collections::VecDeque<(String, Step)> {
     b.go("riwayat", |a| { let n = a.e.glx.total.get() >> 20; println!("    memori tekstur A4 12 layer: {n} MB"); ck(n < 1900, "memori terkendali"); a.e.changed = false; a.p = files::load_prefs(); }); b.0
 }
 thread_local! { static IDLE: std::cell::Cell<Option<(std::time::Instant, u32)>> = const { std::cell::Cell::new(None) }; static REAL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; static WAIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; static MEAS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+
+thread_local! { static SCAN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; static SEEN: RefCell<Vec<(String, Pos2)>> = const { RefCell::new(vec![]) }; }
+/// Kumpulkan semua teks yang digambar pada frame ini.
+pub fn texts(ctx: &Context) {
+    if !SCAN.with(|s| s.get()) { return; } fn walk(s: &Shape, v: &mut Vec<(String, Pos2)>) { match s { Shape::Text(t) => { let q = (t.galley.job.text.clone(), t.pos + t.galley.size() / 2.0); if !v.contains(&q) { v.push(q); } } Shape::Vec(x) => x.iter().for_each(|s| walk(s, v)), _ => {} } }
+    let ids: Vec<LayerId> = ctx.memory(|m| m.layer_ids().collect()); SEEN.with(|v| ctx.graphics(|g| for id in ids.into_iter().chain([LayerId::background()]) { if let Some(l) = g.get(id) { for c in l.all_entries() { walk(&c.shape, &mut v.borrow_mut()); } } }));
+}
 
 pub fn hook(a: &mut App, ctx: &Context, raw: &mut RawInput) {
     if !REAL.with(|r| r.get()) { raw.events.clear(); } if let Some((t, n)) = IDLE.with(|i| i.get()) { let e = t.elapsed().as_secs_f32(); if e < 2.0 { IDLE.with(|i| i.set(Some((t, n + 1)))); if n == 0 { let c = ctx.clone(); std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(2100)); c.request_repaint(); }); } return; } IDLE.with(|i| i.set(None)); println!("    frame selama 2 dtk diam: {n}"); ck(n < 30, format!("aplikasi diam tidak menggambar terus ({n} frame)")); } raw.focused = true; ctx.request_repaint(); let _ = std::fs::create_dir_all(dir());

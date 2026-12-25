@@ -1,75 +1,82 @@
-<img src="assets/icon.png" width="96" alt="Logo CanvasStudio">
+<img src="assets/icon.png" width="96" alt="CanvasStudio logo">
 
 # CanvasStudio
 
-Aplikasi gambar digital untuk Windows, ditulis dengan Rust dan OpenGL. Satu file `.exe`, tanpa Electron atau webview.
+**English** | [Indonesia](README.id.md)
 
-## Unduh
+A digital drawing app for Windows, written in Rust with OpenGL. One `.exe` file, with no Electron or webview.
 
-Installer dan versi portabel untuk Windows 10 dan 11 (64-bit) ada di [halaman rilis](https://github.com/Lokashaka/CanvasStudio/releases). Aplikasinya belum ditandatangani secara digital, jadi Windows SmartScreen bisa menampilkan peringatan saat pertama dibuka.
+## Download
 
-## Fitur
+The installer and the portable version for Windows 10 and 11 (64-bit) are on the [releases page](https://github.com/Lokashaka/CanvasStudio/releases). The app is not digitally signed yet, so Windows SmartScreen may show a warning the first time you open it.
 
-- **Kuas**: 26 preset (pena, pensil, cat, airbrush, penghapus, baur warna, dekorasi) dengan stabilizer, tekanan pen, ujung meruncing, tekstur kertas, dan sebaran. Semua bisa diubah dan diduplikat.
-- **Layer**: folder, mask, clipping, kunci transparansi, 24 mode campur, layer acuan, layer sketsa, warna garis, screentone.
-- **Alat**: ember dengan tutup celah, isi laso, gradasi, bentuk, teks, seleksi, tongkat ajaib, transformasi bebas dan perspektif, simetri.
-- **Filter**: rona/saturasi, kecerahan/kontras, balik warna, posterisasi, blur, pertajam, ekstrak garis.
-- **File**: format `.cstudio`, buka dan ekspor PSD berlayer, ekspor PNG, JPG, dan WebP, simpan otomatis dengan pemulihan.
+## Features
 
-Tekan `F1` di aplikasi untuk melihat semua shortcut.
+- **Brushes**: 26 presets (pens, pencils, paint, airbrushes, erasers, color blending, decoration) with a stabilizer, pen pressure, tapered ends, paper texture, and scatter. You can change and duplicate all of them.
+- **Layers**: folders, masks, clipping, transparency lock, 24 blend modes, reference layers, draft layers, line color, and screentone.
+- **Tools**: fill with gap closing, lasso fill, gradients, shapes, text, selections, magic wand, free and perspective transform, and symmetry.
+- **Filters**: hue/saturation, brightness/contrast, invert, posterize, blur, sharpen, and line extraction.
+- **Files**: the `.cstudio` format, layered PSD import and export, PNG, JPG, and WebP export, and autosave with recovery.
+- **Languages**: English and Indonesian. Switch in **Edit > Settings…** (`Ctrl+K`).
 
-## Format yang bisa dibuka dan diimpor
+Press `F1` in the app to see every shortcut.
 
-| Jenis | Ekstensi |
+## Formats you can open and import
+
+| Type | Extensions |
 | --- | --- |
-| Dokumen berlayer | `cstudio`, `psd` |
-| Gambar | `png`, `jpg`, `webp`, `gif`, `tiff`, `bmp`, `tga`, `ico`, `jxl`, `qoi`, `ppm` |
+| Layered documents | `cstudio`, `psd` |
+| Images | `png`, `jpg`, `webp`, `gif`, `tiff`, `bmp`, `tga`, `ico`, `jxl`, `qoi`, `ppm` |
 | HDR | `exr`, `hdr` |
-| Vektor dan PDF | `svg`, `svgz`, `pdf`, `ai` yang kompatibel PDF, `wmf`, `emf` |
+| Vector and PDF | `svg`, `svgz`, `pdf`, PDF-compatible `ai`, `wmf`, `emf` |
 
-- **Buka** membuat dokumen baru. **Impor** memasukkan file ke kanvas yang sedang dibuka.
-- Vektor diubah menjadi piksel setajam ukuran kanvas.
-- Tiap halaman PDF dan frame GIF menjadi satu layer. Yang tampil halaman pertama.
-- PSD CMYK, abu-abu, atau 16-bit dibuka sebagai satu layer gabungan.
-- EPS, DWG, DXF, dan EPUB belum didukung. Ekspor dulu sebagai PDF atau SVG.
+- **Open** creates a new document. **Import** adds the file to the canvas you have open.
+- Vector files are turned into pixels at the size of the canvas.
+- Each PDF page or GIF frame becomes a layer. Only the first one is visible.
+- CMYK, grayscale, and 16-bit PSD files open as a single merged layer.
+- EPS, DWG, DXF, and EPUB are not supported yet. Export them as PDF or SVG first.
 
-## Tablet pen
+## Pen tablets
 
-Tekanan pen dibaca lewat Windows Ink. Jika garis tidak mengikuti tekanan, aktifkan **Windows Ink** di pengaturan driver tablet.
+Pen pressure is read through Windows Ink. If your lines do not follow the pressure, turn on **Windows Ink** in your tablet driver settings.
 
-## Membangun dari kode
+## Building from source
 
-Butuh [Rust](https://rustup.rs) dan [MSYS2](https://www.msys2.org) dengan paket `mingw-w64-ucrt-x86_64-gcc`. Folder `C:\msys64\ucrt64\bin` harus ada di `PATH`.
+You need [Rust](https://rustup.rs) and [MSYS2](https://www.msys2.org) with the `mingw-w64-ucrt-x86_64-gcc` package. `C:\msys64\ucrt64\bin` must be in your `PATH`.
 
 ```powershell
 cargo build --release
 ```
 
-Hasilnya `target\release\canvasstudio.exe`.
+The result is `target\release\canvasstudio.exe`.
 
-Untuk membuat installer dan zip portabel di `target\paket`, pasang juga Python dan [Inno Setup 6](https://jrsoftware.org/isinfo.php), lalu jalankan:
+To build the installer and the portable zip in `target\paket`, also install Python and [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\paket.ps1
 ```
 
-## Pengujian
+## Testing
 
 ```powershell
 cargo test
 cargo run --features selftest
 ```
 
-Perintah kedua membuka jendela aplikasi dan mencobanya otomatis dengan mouse dan pen simulasi selama sekitar 25 detik. Jangan gerakkan mouse selama uji berjalan. Tangkapan layarnya masuk ke `target\uji`. Untuk memisahkannya dari pengaturanmu sendiri, isi variabel `CANVASSTUDIO_DATA` dengan folder kosong.
+The second command opens the app window and tries it automatically with a simulated mouse and pen for about 35 seconds. Do not move the mouse while it runs. Screenshots go to `target\uji`. To keep your own settings separate, set `CANVASSTUDIO_DATA` to an empty folder.
 
-## Lisensi
+## Adding interface text
 
-Kode CanvasStudio terbuka dengan lisensi [MIT + Commons Clause](LICENSE).
+Text in the code is written in Indonesian through `tl("…")` or `tf("… {0}", &[&value])`. The English version lives in `src/lang.rs`. `cargo test` fails if any text has no translation.
 
-- **Boleh**: memakai, mempelajari, mengubah, dan membagikan ulang secara gratis, asalkan teks lisensinya tetap disertakan.
-- **Dilarang**: menjual CanvasStudio atau turunannya, termasuk layanan berbayar yang nilainya terutama berasal dari aplikasi ini.
-- **Gambar buatanmu sepenuhnya milikmu** dan boleh dijual.
+## License
 
-Ini hanya ringkasan. Yang berlaku adalah teks di file [LICENSE](LICENSE). Karena penjualan dibatasi, lisensi ini tidak termasuk "open source" menurut definisi OSI; istilah yang tepat adalah *source-available*.
+The CanvasStudio source is available under [MIT + Commons Clause](LICENSE).
 
-Pustaka pihak ketiga tetap memakai lisensinya masing-masing. Daftar dan teks lengkapnya ikut di setiap paket unduhan.
+- **You may** use, study, change, and share it for free, as long as you keep the license text.
+- **You may not** sell CanvasStudio or anything derived from it, including paid services whose value comes mainly from this app.
+- **Your drawings are entirely yours**, and you can sell them.
+
+This is only a summary; the [LICENSE](LICENSE) file is what applies. Because selling is restricted, this is not "open source" under the OSI definition. The accurate term is *source-available*.
+
+Third-party libraries keep their own licenses. The full list and texts are included in every download.

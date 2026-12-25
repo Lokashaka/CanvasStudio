@@ -1,6 +1,7 @@
 //! Format .cstudio dan PSD. Bekerja pada RawDoc (tanpa GL) supaya bisa jalan di thread lain.
 use crate::engine::Props;
 use crate::gl::Rect;
+use crate::lang::{tf, tl};
 use crate::pixels;
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
@@ -16,7 +17,7 @@ type Res<X> = Result<X, String>;
 fn es<E: std::fmt::Display>(e: E) -> String { e.to_string() }
 
 pub fn pack(d: &[u8]) -> Vec<u8> { let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast()); e.write_all(d).unwrap(); e.finish().unwrap() }
-fn unpack(d: &[u8], n: usize) -> Res<Vec<u8>> { let mut o = Vec::with_capacity(n); flate2::read::ZlibDecoder::new(d).take(n as u64 + 1).read_to_end(&mut o).map_err(es)?; if o.len() != n { return Err("Data layer rusak.".into()); } Ok(o) }
+fn unpack(d: &[u8], n: usize) -> Res<Vec<u8>> { let mut o = Vec::with_capacity(n); flate2::read::ZlibDecoder::new(d).take(n as u64 + 1).read_to_end(&mut o).map_err(es)?; if o.len() != n { return Err(tl("Data layer rusak.").into()); } Ok(o) }
 /// Tulis ke file sementara dulu, supaya file lama tidak rusak bila proses terputus.
 pub fn write_atomic(path: &Path, d: &[u8]) -> Res<()> { let mut t = path.as_os_str().to_owned(); t.push(".tmp"); std::fs::write(&t, d).map_err(es)?; std::fs::rename(&t, path).map_err(es) }
 
@@ -33,9 +34,9 @@ pub fn encode(d: &RawDoc) -> Res<Vec<u8>> {
     let mut o = MAGIC.to_vec(); o.extend((j.len() as u32).to_le_bytes()); o.extend(j); o.extend(body); Ok(o)
 }
 pub fn decode(d: &[u8]) -> Res<RawDoc> {
-    let bad = || "File bukan dokumen CanvasStudio yang valid.".to_string(); if !d.starts_with(MAGIC) || d.len() < 10 { return Err(bad()); } let n = u32::from_le_bytes(d[6..10].try_into().unwrap()) as usize; let j: JDoc = serde_json::from_slice(d.get(10..10 + n).ok_or_else(bad)?).map_err(es)?; let body = &d[10 + n..];
+    let bad = || tl("File bukan dokumen CanvasStudio yang valid.").to_string(); if !d.starts_with(MAGIC) || d.len() < 10 { return Err(bad()); } let n = u32::from_le_bytes(d[6..10].try_into().unwrap()) as usize; let j: JDoc = serde_json::from_slice(d.get(10..10 + n).ok_or_else(bad)?).map_err(es)?; let body = &d[10 + n..];
     if j.w < 1 || j.h < 1 || j.w > MAX_SIDE || j.h > MAX_SIDE { return Err(bad()); }
-    fn blob(b: Option<JBlob>, body: &[u8], w: i32, h: i32) -> Res<Option<Blob>> { let Some(b) = b else { return Ok(None) }; let r = b.rect; if r[0] < 0 || r[1] < 0 || r[2] > w || r[3] > h || r[2] < r[0] || r[3] < r[1] { return Err("Kotak layer rusak.".into()); } let z = b.off.checked_add(b.len).and_then(|e| body.get(b.off..e)).ok_or("File terpotong.")?; Ok(Some(Blob { rect: r, data: Data::Raw(unpack(z, ((r[2] - r[0]) * (r[3] - r[1]) * 4) as usize)?) })) }
+    fn blob(b: Option<JBlob>, body: &[u8], w: i32, h: i32) -> Res<Option<Blob>> { let Some(b) = b else { return Ok(None) }; let r = b.rect; if r[0] < 0 || r[1] < 0 || r[2] > w || r[3] > h || r[2] < r[0] || r[3] < r[1] { return Err(tl("Kotak layer rusak.").into()); } let z = b.off.checked_add(b.len).and_then(|e| body.get(b.off..e)).ok_or(tl("File terpotong."))?; Ok(Some(Blob { rect: r, data: Data::Raw(unpack(z, ((r[2] - r[0]) * (r[3] - r[1]) * 4) as usize)?) })) }
     fn conv(l: Vec<JLayer>, b: &[u8], w: i32, h: i32) -> Res<Vec<RawLayer>> { l.into_iter().map(|l| Ok(RawLayer { p: l.p, tex: blob(l.tex, b, w, h)?, mask: blob(l.mask, b, w, h)?, children: conv(l.children, b, w, h)? })).collect() }
     Ok(RawDoc { w: j.w, h: j.h, dpi: j.dpi, paper: j.paper, paper_on: j.paper_on, active: j.active, layers: conv(j.layers, body, j.w, j.h)? })
 }
@@ -58,7 +59,7 @@ fn raw(b: &Blob) -> Res<Vec<u8>> { match &b.data { Data::Raw(r) => Ok(r.clone())
 pub fn write_psd(d: &RawDoc, merged: &[u8]) -> Res<Vec<u8>> {
     enum Kind { Layer, Open(bool), End } let mut flat: Vec<(Option<&RawLayer>, Kind)> = vec![];
     fn walk<'a>(l: &'a [RawLayer], f: &mut Vec<(Option<&'a RawLayer>, Kind)>) { for x in l { if x.p.group { f.push((None, Kind::End)); walk(&x.children, f); f.push((Some(x), Kind::Open(x.p.open))); } else { f.push((Some(x), Kind::Layer)); } } }
-    let paper; if d.paper_on { let mut p = vec![]; let c = d.paper.map(|v| (v * 255.0).round() as u8); for _ in 0..d.w * d.h { p.extend([c[0], c[1], c[2], 255]); } paper = RawLayer { p: Props { name: "Kertas".into(), ..Default::default() }, tex: Some(Blob { rect: [0, 0, d.w, d.h], data: Data::Raw(p) }), ..Default::default() }; flat.push((Some(&paper), Kind::Layer)); }
+    let paper; if d.paper_on { let mut p = vec![]; let c = d.paper.map(|v| (v * 255.0).round() as u8); for _ in 0..d.w * d.h { p.extend([c[0], c[1], c[2], 255]); } paper = RawLayer { p: Props { name: tl("Kertas").into(), ..Default::default() }, tex: Some(Blob { rect: [0, 0, d.w, d.h], data: Data::Raw(p) }), ..Default::default() }; flat.push((Some(&paper), Kind::Layer)); }
     walk(&d.layers, &mut flat); let mut o = W(vec![]); o.b(b"8BPS"); o.u16(1); o.b(&[0; 6]); o.u16(4); o.u32(d.h as u32); o.u32(d.w as u32); o.u16(8); o.u16(3); o.u32(0);
     o.block(1, |o| { o.b(b"8BIM"); o.u16(1005); o.u16(0); o.u32(16); for _ in 0..2 { o.u32(d.dpi << 16); o.u16(1); o.u16(1); } });
     let mut err = None;
@@ -84,15 +85,15 @@ pub fn write_psd(d: &RawDoc, merged: &[u8]) -> Res<Vec<u8>> {
 }
 
 struct Rd<'a> { d: &'a [u8], i: usize }
-impl<'a> Rd<'a> { fn n(&mut self, n: usize) -> Res<&'a [u8]> { let s = self.i.checked_add(n).and_then(|e| self.d.get(self.i..e)).ok_or("File PSD terpotong.")?; self.i += n; Ok(s) } fn u8(&mut self) -> Res<u8> { Ok(self.n(1)?[0]) } fn u16(&mut self) -> Res<u16> { Ok(u16::from_be_bytes(self.n(2)?.try_into().unwrap())) } fn u32(&mut self) -> Res<u32> { Ok(u32::from_be_bytes(self.n(4)?.try_into().unwrap())) } fn i32(&mut self) -> Res<i32> { Ok(self.u32()? as i32) } }
-fn channel(d: &[u8], w: usize, h: usize) -> Res<Vec<u8>> { let mut r = Rd { d, i: 0 }; if w * h == 0 { return Ok(vec![]); } match r.u16()? { 0 => Ok(r.n(w * h)?.to_vec()), 1 => { let c: Vec<usize> = (0..h).map(|_| r.u16().map(|v| v as usize)).collect::<Res<_>>()?; let mut o = Vec::with_capacity(w * h); for n in c { o.extend(unpackbits(r.n(n)?, w)); } Ok(o) } k @ (2 | 3) => { let mut o = unpack(&d[2..], w * h)?; if k == 3 { for r in o.chunks_exact_mut(w) { for i in 1..w { r[i] = r[i].wrapping_add(r[i - 1]); } } } Ok(o) } k => Err(format!("Kompresi PSD jenis {k} belum didukung.")) } }
+impl<'a> Rd<'a> { fn n(&mut self, n: usize) -> Res<&'a [u8]> { let s = self.i.checked_add(n).and_then(|e| self.d.get(self.i..e)).ok_or(tl("File PSD terpotong."))?; self.i += n; Ok(s) } fn u8(&mut self) -> Res<u8> { Ok(self.n(1)?[0]) } fn u16(&mut self) -> Res<u16> { Ok(u16::from_be_bytes(self.n(2)?.try_into().unwrap())) } fn u32(&mut self) -> Res<u32> { Ok(u32::from_be_bytes(self.n(4)?.try_into().unwrap())) } fn i32(&mut self) -> Res<i32> { Ok(self.u32()? as i32) } }
+fn channel(d: &[u8], w: usize, h: usize) -> Res<Vec<u8>> { let mut r = Rd { d, i: 0 }; if w * h == 0 { return Ok(vec![]); } match r.u16()? { 0 => Ok(r.n(w * h)?.to_vec()), 1 => { let c: Vec<usize> = (0..h).map(|_| r.u16().map(|v| v as usize)).collect::<Res<_>>()?; let mut o = Vec::with_capacity(w * h); for n in c { o.extend(unpackbits(r.n(n)?, w)); } Ok(o) } k @ (2 | 3) => { let mut o = unpack(&d[2..], w * h)?; if k == 3 { for r in o.chunks_exact_mut(w) { for i in 1..w { r[i] = r[i].wrapping_add(r[i - 1]); } } } Ok(o) } k => Err(tf("Kompresi PSD jenis {0} belum didukung.", &[&k])) } }
 /// Potong data kanal ke batas kanvas
 pub fn crop(px: Vec<u8>, r: Rect, w: i32, h: i32) -> Option<Blob> { let q = crate::gl::clip(r, w, h)?; if q == r { return Some(Blob { rect: r, data: Data::Raw(px) }); } let mut o = vec![]; for y in q[1]..q[3] { let s = (((y - r[1]) * (r[2] - r[0]) + q[0] - r[0]) * 4) as usize; o.extend_from_slice(&px[s..s + ((q[2] - q[0]) * 4) as usize]); } Some(Blob { rect: q, data: Data::Raw(o) }) }
 /// PSD selain RGB 8-bit hanya dibaca gambar gabungannya.
 pub fn psd_is_flat(d: &[u8]) -> bool { d.get(22..26) != Some(&[0, 8, 0, 3]) }
 pub fn read_psd(d: &[u8]) -> Res<RawDoc> {
-    let mut r = Rd { d, i: 0 }; if r.n(4)? != b"8BPS" || r.u16()? != 1 { return Err("Bukan file PSD yang didukung (PSB belum bisa).".into()); } r.n(6)?; let nch = r.u16()? as usize; let (h, w) = (r.i32()?, r.i32()?); let (depth, mode) = (r.u16()?, r.u16()?);
-    let base = match mode { 1 => 1, 3 => 3, 4 => 4, _ => 0 }; if !matches!(depth, 8 | 16) || base == 0 || nch < base { return Err("Mode warna PSD ini belum didukung. Simpan ulang sebagai RGB.".into()); } let flat = psd_is_flat(d); if w < 1 || h < 1 || w > MAX_SIDE || h > MAX_SIDE { return Err("Ukuran PSD terlalu besar.".into()); }
+    let mut r = Rd { d, i: 0 }; if r.n(4)? != b"8BPS" || r.u16()? != 1 { return Err(tl("Bukan file PSD yang didukung (PSB belum bisa).").into()); } r.n(6)?; let nch = r.u16()? as usize; let (h, w) = (r.i32()?, r.i32()?); let (depth, mode) = (r.u16()?, r.u16()?);
+    let base = match mode { 1 => 1, 3 => 3, 4 => 4, _ => 0 }; if !matches!(depth, 8 | 16) || base == 0 || nch < base { return Err(tl("Mode warna PSD ini belum didukung. Simpan ulang sebagai RGB.").into()); } let flat = psd_is_flat(d); if w < 1 || h < 1 || w > MAX_SIDE || h > MAX_SIDE { return Err(tl("Ukuran PSD terlalu besar.").into()); }
     let n = r.u32()? as usize; r.n(n)?; let n = r.u32()? as usize; let res = r.n(n)?; let dpi = res.windows(6).position(|x| x == [b'8', b'B', b'I', b'M', 3, 237]).and_then(|i| res.get(i + 12..i + 14)).map_or(300, |b| u16::from_be_bytes([b[0], b[1]]) as u32); let dpi = if dpi == 0 { 300 } else { dpi };
     let n = r.u32()? as usize; let sec = r.n(n)?; let mut id = 1; let mut stack: Vec<Vec<RawLayer>> = vec![vec![]];
     if sec.len() > 4 && !flat {
@@ -106,15 +107,15 @@ pub fn read_psd(d: &[u8]) -> Res<RawDoc> {
             recs.push(Rec { rect: [l, t, rr, b], ch, p, sect, mrect, mdef });
         }
         for mut c in recs {
-            let (cw, ch) = (((c.rect[2] - c.rect[0]).max(0)) as usize, ((c.rect[3] - c.rect[1]).max(0)) as usize); if cw > 30000 || ch > 30000 { return Err("Kotak layer PSD rusak.".into()); } let mut px = vec![255u8; cw * ch * 4]; let mut mask = None;
+            let (cw, ch) = (((c.rect[2] - c.rect[0]).max(0)) as usize, ((c.rect[3] - c.rect[1]).max(0)) as usize); if cw > 30000 || ch > 30000 { return Err(tl("Kotak layer PSD rusak.").into()); } let mut px = vec![255u8; cw * ch * 4]; let mut mask = None;
             for (id, n) in c.ch { let data = s.n(n)?; if id == -2 { let (mw, mh) = ((c.mrect[2] - c.mrect[0]).max(0) as usize, (c.mrect[3] - c.mrect[1]).max(0) as usize); let v = channel(data, mw, mh)?; let mut full = vec![0u8; (w * h * 4) as usize]; for (i, q) in full.chunks_exact_mut(4).enumerate() { let (x, y) = (i as i32 % w - c.mrect[0], i as i32 / w - c.mrect[1]); q[3] = if x >= 0 && y >= 0 && x < mw as i32 && y < mh as i32 { v[y as usize * mw + x as usize] } else { c.mdef }; } mask = Some(Blob { rect: [0, 0, w, h], data: Data::Raw(full) }); }
                 else if (-1..3).contains(&id) { let k = if id < 0 { 3 } else { id as usize }; for (q, v) in px.chunks_exact_mut(4).zip(channel(data, cw, ch)?) { q[k] = v; } } }
             match c.sect { 3 => stack.push(vec![]), 1 | 2 => { let kids = if stack.len() > 1 { stack.pop().unwrap() } else { vec![] }; c.p.group = true; c.p.open = c.sect == 1; stack.last_mut().unwrap().push(RawLayer { p: c.p, tex: None, mask, children: kids }); } _ => { pixels::premul(&mut px); stack.last_mut().unwrap().push(RawLayer { p: c.p, tex: Some(crop(px, c.rect, w, h).unwrap_or(Blob { rect: [0; 4], data: Data::Raw(vec![]) })), mask, children: vec![] }); } }
         }
     }
     while stack.len() > 1 { let k = stack.pop().unwrap(); stack.last_mut().unwrap().extend(k); } let mut layers = stack.pop().unwrap();
-    if layers.is_empty() { let (cw, ch) = (w as usize, h as usize); let comp = r.u16()?; if comp > 1 { return Err("Kompresi gambar gabungan PSD ini belum didukung.".into()); } let bps = depth as usize / 8; let mut px = vec![255u8; cw * ch * 4]; let mut ink = vec![255u8; if base == 4 { cw * ch } else { 0 }]; let counts: Vec<usize> = if comp == 1 { (0..nch * ch).map(|_| r.u16().map(|v| v as usize)).collect::<Res<_>>()? } else { vec![] };
-        for c in 0..nch.min(base + 1) { let mut pl = vec![]; if comp == 1 { for y in 0..ch { pl.extend(unpackbits(r.n(counts[c * ch + y])?, cw * bps)); } } else { pl = r.n(cw * ch * bps)?.to_vec(); } let pl = pl.into_iter().step_by(bps); if base == 4 && c == 3 { ink = pl.collect(); continue; } for (q, v) in px.chunks_exact_mut(4).zip(pl) { if c == base { q[3] = v; } else if base == 1 { q[..3].fill(v); } else { q[c] = v; } } } for (q, k) in px.chunks_exact_mut(4).zip(&ink) { for v in &mut q[..3] { *v = (*v as u32 * *k as u32 / 255) as u8; } } pixels::premul(&mut px); layers.push(RawLayer { p: Props { id, name: "Gambar".into(), ..Default::default() }, tex: Some(Blob { rect: [0, 0, w, h], data: Data::Raw(px) }), ..Default::default() }); }
+    if layers.is_empty() { let (cw, ch) = (w as usize, h as usize); let comp = r.u16()?; if comp > 1 { return Err(tl("Kompresi gambar gabungan PSD ini belum didukung.").into()); } let bps = depth as usize / 8; let mut px = vec![255u8; cw * ch * 4]; let mut ink = vec![255u8; if base == 4 { cw * ch } else { 0 }]; let counts: Vec<usize> = if comp == 1 { (0..nch * ch).map(|_| r.u16().map(|v| v as usize)).collect::<Res<_>>()? } else { vec![] };
+        for c in 0..nch.min(base + 1) { let mut pl = vec![]; if comp == 1 { for y in 0..ch { pl.extend(unpackbits(r.n(counts[c * ch + y])?, cw * bps)); } } else { pl = r.n(cw * ch * bps)?.to_vec(); } let pl = pl.into_iter().step_by(bps); if base == 4 && c == 3 { ink = pl.collect(); continue; } for (q, v) in px.chunks_exact_mut(4).zip(pl) { if c == base { q[3] = v; } else if base == 1 { q[..3].fill(v); } else { q[c] = v; } } } for (q, k) in px.chunks_exact_mut(4).zip(&ink) { for v in &mut q[..3] { *v = (*v as u32 * *k as u32 / 255) as u8; } } pixels::premul(&mut px); layers.push(RawLayer { p: Props { id, name: tl("Gambar").into(), ..Default::default() }, tex: Some(Blob { rect: [0, 0, w, h], data: Data::Raw(px) }), ..Default::default() }); }
     let active = layers.last().map_or(0, |l| l.p.id); Ok(RawDoc { w, h, dpi, paper: [1.0; 3], paper_on: false, active, layers })
 }
 

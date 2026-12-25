@@ -42,7 +42,7 @@ impl Glx {
     pub fn new(gl: Gl) -> Result<Self, String> {
         unsafe {
             let v = gl.version();
-            if (v.major, v.minor) < (3, 3) || v.is_embedded { return Err(format!("Butuh OpenGL 3.3, yang tersedia {}.{}", v.major, v.minor)); }
+            if (v.major, v.minor) < (3, 3) || v.is_embedded { return Err(crate::lang::tf("Butuh OpenGL 3.3, yang tersedia {0}.{1}", &[&v.major, &v.minor])); }
             let vao = gl.create_vertex_array()?;
             let max_tex = gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE);
             let mut g = Glx { gl, progs: Default::default(), vao, total: Default::default(), blank: None, max_tex };

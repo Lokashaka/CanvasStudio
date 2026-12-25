@@ -13,7 +13,7 @@ teks, tanpa, daftar = collections.OrderedDict(), [], []
 for p in sorted(meta["packages"], key=lambda p: p["name"]):
     if not p["source"] or (p["name"], "v" + p["version"]) not in tree: continue
     label = f"{p['name']} {p['version']}"; root = pathlib.Path(p["manifest_path"]).parent
-    daftar.append(f"{label}  |  {p['license'] or 'lihat teks'}  |  {p['repository'] or ''}")
+    daftar.append(f"{label}  |  {p['license'] or 'see text'}  |  {p['repository'] or ''}")
     f = [x for x in root.rglob("*") if x.is_file() and x.suffix.lower() not in (".rs", ".html", ".toml", ".json") and NAMA.search(x.name)]
     if p["name"] == "epaint_default_fonts": f += [x for x in (root / "fonts").glob("*.txt") if x not in f]
     for x in f: teks.setdefault(baca(x), []).append(f"{label} ({x.relative_to(root).as_posix()})")
@@ -21,13 +21,13 @@ for p in sorted(meta["packages"], key=lambda p: p["name"]):
 
 sysroot = pathlib.Path(run("rustc", "--print", "sysroot").strip()); rust = sysroot / "share/doc/rust/licenses"
 for n in ("MIT", "Apache-2.0"):
-    for x in rust.glob(n + ".txt"): teks.setdefault(baca(x), []).append("Pustaka standar Rust")
+    for x in rust.glob(n + ".txt"): teks.setdefault(baca(x), []).append("Rust standard library")
 msys = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "C:/msys64/ucrt64/share/licenses")
 for d, n in (("crt", "COPYING.MinGW-w64-runtime.txt"), ("winpthreads", "COPYING"), ("gcc-libs", "COPYING.RUNTIME"), ("gcc-libs", "COPYING3")):
-    teks.setdefault(baca(msys / d / n), []).append(f"Runtime mingw-w64 dan GCC ({d}/{n})")
+    teks.setdefault(baca(msys / d / n), []).append(f"mingw-w64 and GCC runtime ({d}/{n})")
 
-out = ["CanvasStudio memakai pustaka pihak ketiga berikut. Tiap pustaka tetap memakai lisensinya sendiri;", "larangan menjual pada lisensi CanvasStudio tidak berlaku untuk pustaka ini.", ""] + daftar
-if tanpa: out += ["", "Paket berikut tidak menyertakan file lisensi. Lisensinya sesuai yang tertulis, dengan teks standar di bawah:"] + [f"- {a}: {b}. {c}" for a, b, c in tanpa]
-for t, who in teks.items(): out += ["", "=" * 78, "Berlaku untuk: " + "; ".join(who), "=" * 78, "", t]
+out = ["CanvasStudio uses the following third-party libraries. Each one keeps its own license;", "the no-selling condition of the CanvasStudio license does not apply to them.", ""] + daftar
+if tanpa: out += ["", "These packages ship without a license file. They use the license named here, with the standard text below:"] + [f"- {a}: {b}. {c}" for a, b, c in tanpa]
+for t, who in teks.items(): out += ["", "=" * 78, "Applies to: " + "; ".join(who), "=" * 78, "", t]
 pathlib.Path(sys.argv[1]).write_text("\n".join(out) + "\n", "utf8", newline="\r\n")
 print(f"{len(daftar)} pustaka, {len(teks)} teks lisensi, {len(tanpa)} tanpa file:", *[f"{a} [{b}]" for a, b, _ in tanpa])

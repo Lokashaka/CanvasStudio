@@ -1,6 +1,7 @@
 //! Dokumen, komposit layer, riwayat undo, goresan, seleksi, transformasi, dan filter.
 use crate::brush::{Brush, Dab, Mix};
 use crate::gl::*;
+use crate::lang::{tf, tl};
 use crate::{pixels, shaders, textures};
 use eframe::glow::{self, HasContext};
 use serde::{Deserialize, Serialize};
@@ -108,12 +109,12 @@ impl Engine {
     fn lock_of(&self) -> bool { self.active().is_some_and(|l| l.lock_alpha && !(l.edit_mask && l.mask.is_some())) }
     /// Alasan layer aktif tidak bisa digambar, kalau ada.
     pub fn why_not(&self) -> Option<String> {
-        let Some(l) = self.active() else { return Some("Pilih layer dulu.".into()) };
-        if l.locked { return Some(format!("\"{}\" terkunci.", l.name)); }
-        if !self.visible(l.id) { return Some(format!("\"{}\" sedang disembunyikan.", l.name)); }
+        let Some(l) = self.active() else { return Some(tl("Pilih layer dulu.").into()) };
+        if l.locked { return Some(tf("\"{0}\" terkunci.", &[&l.name])); }
+        if !self.visible(l.id) { return Some(tf("\"{0}\" sedang disembunyikan.", &[&l.name])); }
         if l.edit_mask && l.mask.is_some() { return None; }
-        if l.group { return Some("Yang aktif adalah folder. Pilih layer di dalamnya.".into()); }
-        if l.text.is_some() { return Some("Ini layer teks. Rasterkan dulu lewat menu Layer untuk menggambar di atasnya.".into()); }
+        if l.group { return Some(tl("Yang aktif adalah folder. Pilih layer di dalamnya.").into()); }
+        if l.text.is_some() { return Some(tl("Ini layer teks. Rasterkan dulu lewat menu Layer untuk menggambar di atasnya.").into()); }
         None
     }
 
@@ -328,7 +329,7 @@ impl Engine {
     pub fn set(&mut self, id: u32, label: &str, key: Option<&str>, f: impl FnOnce(&mut Layer)) { self.mutate(label, key.map(|k| format!("{k}{id}")), |e| if let Some(l) = find_mut(&mut e.doc.root, id) { f(l) }); }
     pub fn remove(&mut self) { let a = self.doc.active; self.mutate("Hapus layer", None, |e| if let Some((v, i)) = siblings(&mut e.doc.root, a) { v.remove(i); let n = v.get(i.saturating_sub(1)).map(|l| l.id); let any = n.or_else(|| e.doc.root.last().map(|l| l.id)); e.doc.active = any.unwrap_or(0); }); }
     pub fn duplicate(&mut self) {
-        let Some(mut c) = self.active().cloned() else { return }; let a = self.doc.active; c.name += " salinan"; let mut v = vec![c];
+        let Some(mut c) = self.active().cloned() else { return }; let a = self.doc.active; c.name += tl(" salinan"); let mut v = vec![c];
         let mut next = self.next_id; walk_mut(&mut v, &mut |l| { l.p.id = next; next += 1; for t in [&mut l.tex, &mut l.mask].into_iter().flatten() { *t = self.glx.clone_tex(t); } }); self.next_id = next; let c = v.pop().unwrap();
         self.mutate("Duplikat layer", None, |e| { let id = c.id; let (v, i) = siblings(&mut e.doc.root, a).unwrap(); v.insert(i + 1, c); e.doc.active = id; });
     }
@@ -339,13 +340,13 @@ impl Engine {
     }
     pub fn nudge_layer(&mut self, up: bool) { let a = self.doc.active; let Some((v, i)) = siblings(&mut self.doc.root, a) else { return }; let j = if up { i + 1 } else { i.wrapping_sub(1) }; if let Some(t) = v.get(j).map(|l| l.id) { self.move_layer(a, t, up as u8); } }
     pub fn merge_down(&mut self) -> Result<(), &'static str> {
-        let a = self.doc.active; let (v, i) = siblings(&mut self.doc.root, a).ok_or("Pilih layer dulu.")?; let l = v[i].clone(); let below = i.checked_sub(1).map(|k| v[k].clone());
+        let a = self.doc.active; let (v, i) = siblings(&mut self.doc.root, a).ok_or(tl("Pilih layer dulu."))?; let l = v[i].clone(); let below = i.checked_sub(1).map(|k| v[k].clone());
         if l.group { let mut s = l.clone(); s.clip = false; s.opacity = 1.0; s.mode = "normal".into(); s.visible = true; let t = self.bake(&[s]); self.mutate("Gabung folder", None, |e| { let (v, i) = siblings(&mut e.doc.root, a).unwrap(); let x = &mut v[i]; x.group = false; x.children.clear(); x.tex = Some(t); x.mask = None; x.tint = None; x.tone = None; if x.mode == "through" { x.mode = "normal".into(); } }); return Ok(()); }
-        let b = below.ok_or("Tidak ada layer di bawahnya.")?; if b.group { return Err("Layer di bawahnya adalah folder."); } if b.locked || l.locked { return Err("Salah satu layer terkunci."); }
+        let b = below.ok_or(tl("Tidak ada layer di bawahnya."))?; if b.group { return Err(tl("Layer di bawahnya adalah folder.")); } if b.locked || l.locked { return Err(tl("Salah satu layer terkunci.")); }
         let mut base = b.clone(); base.clip = false; base.mode = "normal".into(); base.visible = true; let t = self.bake(&[base, l]);
         self.mutate("Gabung ke bawah", None, |e| { let (v, i) = siblings(&mut e.doc.root, a).unwrap(); v.remove(i); let x = &mut v[i - 1]; x.tex = Some(t); x.mask = None; x.opacity = 1.0; x.tint = None; x.tone = None; x.text = None; x.edit_mask = false; e.doc.active = b.id; }); Ok(())
     }
-    pub fn flatten(&mut self, copy: bool) { let root = self.doc.root.clone(); let t = self.bake(&root); let mut l = self.make(if copy { "Gabungan" } else { "Gambar" }); l.tex = Some(t); self.mutate(if copy { "Salinan gabungan" } else { "Ratakan layer" }, None, |e| { e.doc.active = l.id; if !copy { e.doc.root.clear(); } e.doc.root.push(l); }); }
+    pub fn flatten(&mut self, copy: bool) { let root = self.doc.root.clone(); let t = self.bake(&root); let mut l = self.make(if copy { tl("Gabungan") } else { tl("Gambar") }); l.tex = Some(t); self.mutate(if copy { "Salinan gabungan" } else { "Ratakan layer" }, None, |e| { e.doc.active = l.id; if !copy { e.doc.root.clear(); } e.doc.root.push(l); }); }
     pub fn add_mask(&mut self) { let Some(l) = self.active() else { return }; if l.mask.is_some() { return; } let id = l.id; let t = self.layer_tex(); if let Some(s) = &self.doc.sel { self.glx.pass(&t, "TINTMASK", &[("uTex", U::T(&s.tex)), ("uColor", U::V4([0., 0., 0., 1.]))], None); } else { self.glx.clear(&t, [0., 0., 0., 1.], None); } self.set(id, "Tambah mask", None, |l| { l.mask = Some(t); l.mask_on = true; l.edit_mask = true; }); }
     pub fn apply_mask(&mut self) { let Some(l) = self.active() else { return }; let (Some(s), Some(m)) = (l.tex.clone(), l.mask.clone()) else { return }; let id = l.id; let t = self.layer_tex(); self.draw_layer(&t, &s, t.full(), Look { opacity: 1.0, mode: "normal", mask: Some(m), clip: false, tint: None, tone: None }); self.set(id, "Terapkan mask", None, |l| { l.tex = Some(t); l.mask = None; l.edit_mask = false; }); }
     /// Piksel terseleksi dari layer aktif (atau gabungan): RGBA lurus + kotaknya.
