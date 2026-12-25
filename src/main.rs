@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![allow(clippy::too_many_arguments)]
-mod app; mod brush; mod engine; mod files; mod gl; mod io; mod logo; mod pen; mod pixels; mod raster; mod shaders; mod textures; mod ui; mod widgets;
+mod app; mod brush; mod engine; mod files; mod formats; mod gl; mod io; mod logo; mod pen; mod pixels; mod raster; mod shaders; mod textures; mod ui; mod widgets;
 #[cfg(feature = "selftest")] mod selftest;
 use eframe::egui;
 

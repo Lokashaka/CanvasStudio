@@ -14,6 +14,21 @@ Aplikasi gambar digital untuk Windows, ditulis dengan Rust dan OpenGL. Satu file
 
 Tekan `F1` di aplikasi untuk melihat semua shortcut.
 
+## Format yang bisa dibuka dan diimpor
+
+| Jenis | Ekstensi |
+| --- | --- |
+| Dokumen berlayer | `cstudio`, `psd` |
+| Gambar | `png`, `jpg`, `webp`, `gif`, `tiff`, `bmp`, `tga`, `ico`, `jxl`, `qoi`, `ppm` |
+| HDR | `exr`, `hdr` |
+| Vektor dan PDF | `svg`, `svgz`, `pdf`, `ai` yang kompatibel PDF, `wmf`, `emf` |
+
+- **Buka** membuat dokumen baru. **Impor** memasukkan file ke kanvas yang sedang dibuka.
+- Vektor diubah menjadi piksel setajam ukuran kanvas.
+- Tiap halaman PDF dan frame GIF menjadi satu layer. Yang tampil halaman pertama.
+- PSD CMYK, abu-abu, atau 16-bit dibuka sebagai satu layer gabungan.
+- EPS, DWG, DXF, dan EPUB belum didukung. Ekspor dulu sebagai PDF atau SVG.
+
 ## Tablet pen
 
 Tekanan pen dibaca lewat Windows Ink. Jika garis tidak mengikuti tekanan, aktifkan **Windows Ink** di pengaturan driver tablet.

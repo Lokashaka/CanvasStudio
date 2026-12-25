@@ -3,7 +3,7 @@ use crate::app::{App, Next, Prefs};
 use crate::engine::{Doc, Layer};
 use crate::gl::T;
 use crate::io::{self, Blob, Data, RawDoc, RawLayer};
-use crate::pixels;
+use crate::{formats, pixels};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc};
@@ -44,21 +44,28 @@ impl App {
         } }
     }
     pub fn set_path(&mut self, p: PathBuf) { self.name = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Tanpa judul".into()); self.p.recent.retain(|x| *x != p); self.p.recent.insert(0, p.clone()); self.p.recent.truncate(8); self.path = Some(p); save_prefs(&self.p); }
-    pub fn open_dialog(&mut self) { if let Some(p) = rfd::FileDialog::new().set_title("Buka gambar").add_filter("Semua yang didukung", &["cstudio", "psd", "png", "jpg", "jpeg", "webp"]).pick_file() { self.open_path(p); } }
-    pub fn import_dialog(&mut self) { if let Some(v) = rfd::FileDialog::new().set_title("Impor gambar sebagai layer").add_filter("Gambar", &["png", "jpg", "jpeg", "webp"]).pick_files() { for p in v { self.import(&p); } } }
+    pub fn open_dialog(&mut self) { if let Some(p) = picker("Buka gambar").pick_file() { self.open_path(p); } }
+    pub fn import_dialog(&mut self) { if let Some(v) = picker("Impor sebagai layer").pick_files() { for p in v { self.import(&p); } } }
     pub fn load_raw(&mut self, d: RawDoc) -> Result<(), String> {
         if d.w.max(d.h) > self.e.glx.max_tex { return Err("Ukuran gambar melebihi kemampuan kartu grafis.".into()); }
-        fn tex(a: &App, b: Option<Blob>, w: i32, h: i32) -> Option<T> { let b = b?; let t = a.e.glx.tex(w, h, crate::gl::Fmt::Rgba8); if let Data::Raw(p) = b.data { if !p.is_empty() { a.e.glx.write(&t, &p, b.rect); } } Some(t) }
-        fn conv(a: &App, l: Vec<RawLayer>, w: i32, h: i32) -> Vec<Layer> { l.into_iter().map(|l| Layer { tex: if l.p.group { None } else { tex(a, l.tex, w, h).or_else(|| Some(a.e.glx.tex(w, h, crate::gl::Fmt::Rgba8))) }, mask: tex(a, l.mask, w, h), children: conv(a, l.children, w, h), p: l.p }).collect() }
         let root = conv(self, d.layers, d.w, d.h); self.e.open_doc(Doc { w: d.w, h: d.h, dpi: d.dpi, paper: d.paper, paper_on: d.paper_on, root, active: d.active, sel: None }); self.jobs.cache.clear(); self.after_open(); Ok(())
     }
     pub fn open_path(&mut self, p: PathBuf) {
-        let r = std::fs::read(&p).map_err(|e| e.to_string()).and_then(|d| match ext(&p).as_str() { "cstudio" => io::decode(&d), "psd" => io::read_psd(&d), _ => image(&d).map(|(px, w, h)| RawDoc { w, h, dpi: 300, paper: [1.0; 3], paper_on: false, active: 1, layers: vec![RawLayer { p: crate::engine::Props { id: 1, name: "Gambar".into(), ..Default::default() }, tex: Some(Blob { rect: [0, 0, w, h], data: Data::Raw(px) }), ..Default::default() }] }) }).and_then(|d| self.load_raw(d));
-        match r { Ok(()) => self.set_path(p), Err(m) => { self.p.recent.retain(|x| *x != p); self.say(format!("Gagal membuka: {m}")); } }
+        match std::fs::read(&p).map_err(|e| e.to_string()).and_then(|d| formats::decode(&d, &p, None)).and_then(|l| self.load_raw(l.doc).map(|_| l.note)) { Ok(note) => { self.set_path(p); if let Some(n) = note { self.say(n); } } Err(m) => { self.p.recent.retain(|x| *x != p); self.say(format!("Gagal membuka: {m}")); } }
     }
     pub fn recover(&mut self) { match std::fs::read(autosave_path()).map_err(|e| e.to_string()).and_then(|d| io::decode(&d)).and_then(|d| self.load_raw(d)) { Ok(()) => { self.path = None; self.name = "Pemulihan".into(); self.e.changed = true; } Err(m) => self.say(format!("Pemulihan gagal: {m}")) } }
+    /// Masukkan file ke kanvas ini: satu gambar jadi satu layer, dokumen berlayer atau berhalaman jadi satu folder.
     pub fn import(&mut self, p: &Path) {
-        match std::fs::read(p).map_err(|e| e.to_string()).and_then(|d| image(&d)) { Err(m) => self.say(format!("Gagal mengimpor: {m}")), Ok((mut px, mut w, mut h)) => { let (dw, dh) = (self.e.doc.w, self.e.doc.h); let k = (dw as f32 / w as f32).min(dh as f32 / h as f32); if k < 1.0 { let (nw, nh) = (((w as f32 * k) as u32).max(1), ((h as f32 * k) as u32).max(1)); let i = image::RgbaImage::from_raw(w as u32, h as u32, px).unwrap(); px = image::imageops::resize(&i, nw, nh, image::imageops::FilterType::Triangle).into_raw(); w = nw as i32; h = nh as i32; } let name = p.file_stem().unwrap_or_default().to_string_lossy().into_owned(); self.e.add_image(&name, &px, w, h, (dw - w) / 2, (dh - h) / 2, None); } }
+        let (dw, dh) = (self.e.doc.w, self.e.doc.h); let l = match std::fs::read(p).map_err(|e| e.to_string()).and_then(|d| formats::decode(&d, p, Some((dw, dh)))) { Ok(l) => l, Err(m) => return self.say(format!("Gagal mengimpor: {m}")) };
+        let d = l.doc; let k = (dw as f32 / d.w as f32).min(dh as f32 / d.h as f32).min(1.0); let (ox, oy) = (((dw as f32 - d.w as f32 * k) / 2.0).round() as i32, ((dh as f32 - d.h as f32 * k) / 2.0).round() as i32);
+        fn place(b: Option<Blob>, k: f32, ox: i32, oy: i32, dw: i32, dh: i32) -> Option<Blob> {
+            let b = b?; let none = Some(Blob { rect: [0; 4], data: Data::Raw(vec![]) }); let Data::Raw(mut px) = b.data else { return none }; let r = b.rect; let (w, h) = (r[2] - r[0], r[3] - r[1]); if w < 1 || h < 1 { return none; } let at = |v: i32, o: i32| (v as f32 * k).round() as i32 + o; let (x, y) = (at(r[0], ox), at(r[1], oy)); let (mut nw, mut nh) = (w, h);
+            if k < 1.0 { nw = (at(r[2], ox) - x).max(1); nh = (at(r[3], oy) - y).max(1); px = image::imageops::resize(&image::RgbaImage::from_raw(w as u32, h as u32, px)?, nw as u32, nh as u32, image::imageops::FilterType::Triangle).into_raw(); } io::crop(px, [x, y, x + nw, y + nh], dw, dh).or(none)
+        }
+        fn fix(a: &mut App, l: Vec<RawLayer>, q: (f32, i32, i32, i32, i32)) -> Vec<RawLayer> { l.into_iter().map(|mut l| { l.p.id = a.e.id(); l.p.text = None; l.p.edit_mask = false; let (k, ox, oy, dw, dh) = q; RawLayer { tex: place(l.tex, k, ox, oy, dw, dh), mask: place(l.mask, k, ox, oy, dw, dh), children: fix(a, l.children, q), p: l.p } }).collect() }
+        let raw = fix(self, d.layers, (k, ox, oy, dw, dh)); let mut v = conv(self, raw, dw, dh); let name = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let top = if v.len() == 1 && !v[0].group { let mut l = v.pop().unwrap(); l.name = name; l } else { let id = self.e.id(); Layer { p: crate::engine::Props { id, name, group: true, open: false, mode: "through".into(), ..Default::default() } /* tertutup, supaya impor berikutnya tidak masuk ke dalamnya */, children: v, ..Default::default() } };
+        self.e.add_tree(top, "Impor"); if let Some(n) = l.note { self.say(n); }
     }
     pub fn export(&mut self, kind: usize, quality: f32, scale: f32, paper: bool, path: Option<PathBuf>) {
         let (name, ex) = [("Gambar PNG", "png"), ("Gambar JPG", "jpg"), ("Gambar WebP", "webp"), ("Photoshop PSD", "psd")][kind]; let Some(p) = path.or_else(|| rfd::FileDialog::new().set_title("Ekspor").add_filter(name, &[ex]).set_file_name(format!("{}.{ex}", self.name)).save_file()) else { return }; let p = if ext(&p) == ex { p } else { p.with_extension(ex) };
@@ -68,4 +75,6 @@ impl App {
             match kind { 1 => { let mut rgb = image::RgbImage::new(i.width(), i.height()); for (d, s) in rgb.pixels_mut().zip(i.pixels()) { let a = s[3] as f32 / 255.0; for k in 0..3 { d[k] = (s[k] as f32 * a + pc[k] * 255.0 * (1.0 - a)).round() as u8; } } image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality as u8).encode_image(&rgb).map_err(es)?; } k => i.write_to(&mut std::io::Cursor::new(&mut out), if k == 2 { image::ImageFormat::WebP } else { image::ImageFormat::Png }).map_err(es)? } } io::write_atomic(&p, &out) })(); let _ = tx.send(Done::Exported(p, r)); });
     }
 }
-fn image(d: &[u8]) -> Result<(Vec<u8>, i32, i32), String> { let i = image::load_from_memory(d).map_err(|e| e.to_string())?.into_rgba8(); let (w, h) = i.dimensions(); if w.max(h) > io::MAX_SIDE as u32 { return Err("Gambar terlalu besar.".into()); } let mut p = i.into_raw(); pixels::premul(&mut p); Ok((p, w as i32, h as i32)) }
+fn tex(a: &App, b: Option<Blob>, w: i32, h: i32) -> Option<T> { let b = b?; let t = a.e.glx.tex(w, h, crate::gl::Fmt::Rgba8); if let Data::Raw(p) = b.data { if !p.is_empty() { a.e.glx.write(&t, &p, b.rect); } } Some(t) }
+fn conv(a: &App, l: Vec<RawLayer>, w: i32, h: i32) -> Vec<Layer> { l.into_iter().map(|l| Layer { tex: if l.p.group { None } else { tex(a, l.tex, w, h).or_else(|| Some(a.e.glx.tex(w, h, crate::gl::Fmt::Rgba8))) }, mask: tex(a, l.mask, w, h), children: conv(a, l.children, w, h), p: l.p }).collect() }
+fn picker(title: &str) -> rfd::FileDialog { let mut d = rfd::FileDialog::new().set_title(title).add_filter("Semua yang didukung", &formats::all_exts()); for (n, e) in formats::GROUPS { d = d.add_filter(n, e); } d }

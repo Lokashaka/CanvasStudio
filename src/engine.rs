@@ -316,6 +316,7 @@ impl Engine {
         let (id, a) = (l.id, self.doc.active); let into = self.active().is_some_and(|x| x.group && x.open);
         if into { self.active_mut().unwrap().children.push(l); } else if let Some((v, i)) = siblings(&mut self.doc.root, a) { v.insert(i + 1, l); } else { self.doc.root.push(l); } self.doc.active = id;
     }
+    pub fn add_tree(&mut self, l: Layer, label: &str) { self.mutate(label, None, |e| e.insert(l)); }
     pub fn add_layer(&mut self) { let n = self.unique("Layer"); let l = self.make(&n); self.mutate("Layer baru", None, |e| e.insert(l)); }
     pub fn add_group(&mut self) { let n = self.unique("Folder"); let mut l = self.make(&n); l.tex = None; l.group = true; l.mode = "through".into(); self.mutate("Folder baru", None, |e| e.insert(l)); }
     /// Layer baru dari piksel premultiplied, diletakkan di (x, y).

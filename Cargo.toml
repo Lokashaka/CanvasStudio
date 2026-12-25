@@ -1,6 +1,6 @@
 [package]
 name = "canvasstudio"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "Aplikasi gambar digital pribadi"
 
@@ -9,14 +9,18 @@ arboard = "3.7.0"
 eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts"] }
 flate2 = "1.1.11"
 fontdb = { version = "0.24.0", default-features = false, features = ["std", "fs"] }
-image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+hayro = "0.10.0"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "tiff", "bmp", "tga", "ico", "hdr", "exr", "qoi", "pnm"] }
+jxl-oxide = { version = "0.12.6", features = ["moxcms"] }
+moxcms = "0.8.2"
 raw-window-handle = "0.6.2"
+resvg = { version = "0.51.0", default-features = false, features = ["svgz", "text", "system-fonts", "raster-images"] }
 rfd = "0.18.0"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tiny-skia = "0.12.0"
 ttf-parser = "0.25.1"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_Input_Pointer", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_UI_Controls", "Win32_UI_Input_Touch"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_Input_Pointer", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_UI_Controls", "Win32_UI_Input_Touch", "Win32_System_DataExchange"] }
 
 [profile.dev]
 debug = 0
