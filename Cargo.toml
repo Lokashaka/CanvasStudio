@@ -1,0 +1,38 @@
+[package]
+name = "canvasstudio"
+version = "1.0.0"
+edition = "2021"
+description = "Aplikasi gambar digital pribadi"
+
+[dependencies]
+arboard = "3.7.0"
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts"] }
+flate2 = "1.1.11"
+fontdb = { version = "0.24.0", default-features = false, features = ["std", "fs"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+raw-window-handle = "0.6.2"
+rfd = "0.18.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tiny-skia = "0.12.0"
+ttf-parser = "0.25.1"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_Input_Pointer", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_UI_Controls", "Win32_UI_Input_Touch"] }
+
+[profile.dev]
+debug = 0
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+panic = "unwind"
+
+[build-dependencies]
+winresource = "0.1.34"
+
+[features]
+# Hanya untuk pengujian otomatis lewat jendela sungguhan
+selftest = []
