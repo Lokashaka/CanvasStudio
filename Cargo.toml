@@ -2,7 +2,10 @@
 name = "canvasstudio"
 version = "1.1.0"
 edition = "2021"
-description = "Aplikasi gambar digital pribadi"
+description = "Aplikasi gambar digital untuk Windows"
+license-file = "LICENSE"
+repository = "https://github.com/Lokashaka/CanvasStudio"
+publish = false
 
 [dependencies]
 arboard = "3.7.0"

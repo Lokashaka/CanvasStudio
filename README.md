@@ -4,6 +4,10 @@
 
 Aplikasi gambar digital untuk Windows, ditulis dengan Rust dan OpenGL. Satu file `.exe`, tanpa Electron atau webview.
 
+## Unduh
+
+Installer dan versi portabel untuk Windows 10 dan 11 (64-bit) ada di [halaman rilis](https://github.com/Lokashaka/CanvasStudio/releases). Aplikasinya belum ditandatangani secara digital, jadi Windows SmartScreen bisa menampilkan peringatan saat pertama dibuka.
+
 ## Fitur
 
 - **Kuas**: 26 preset (pena, pensil, cat, airbrush, penghapus, baur warna, dekorasi) dengan stabilizer, tekanan pen, ujung meruncing, tekstur kertas, dan sebaran. Semua bisa diubah dan diduplikat.
@@ -43,6 +47,12 @@ cargo build --release
 
 Hasilnya `target\release\canvasstudio.exe`.
 
+Untuk membuat installer dan zip portabel di `target\paket`, pasang juga Python dan [Inno Setup 6](https://jrsoftware.org/isinfo.php), lalu jalankan:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\paket.ps1
+```
+
 ## Pengujian
 
 ```powershell
@@ -51,3 +61,15 @@ cargo run --features selftest
 ```
 
 Perintah kedua membuka jendela aplikasi dan mencobanya otomatis dengan mouse dan pen simulasi selama sekitar 25 detik. Jangan gerakkan mouse selama uji berjalan. Tangkapan layarnya masuk ke `target\uji`. Untuk memisahkannya dari pengaturanmu sendiri, isi variabel `CANVASSTUDIO_DATA` dengan folder kosong.
+
+## Lisensi
+
+Kode CanvasStudio terbuka dengan lisensi [MIT + Commons Clause](LICENSE).
+
+- **Boleh**: memakai, mempelajari, mengubah, dan membagikan ulang secara gratis, asalkan teks lisensinya tetap disertakan.
+- **Dilarang**: menjual CanvasStudio atau turunannya, termasuk layanan berbayar yang nilainya terutama berasal dari aplikasi ini.
+- **Gambar buatanmu sepenuhnya milikmu** dan boleh dijual.
+
+Ini hanya ringkasan. Yang berlaku adalah teks di file [LICENSE](LICENSE). Karena penjualan dibatasi, lisensi ini tidak termasuk "open source" menurut definisi OSI; istilah yang tepat adalah *source-available*.
+
+Pustaka pihak ketiga tetap memakai lisensinya masing-masing. Daftar dan teks lengkapnya ikut di setiap paket unduhan.
