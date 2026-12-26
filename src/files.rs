@@ -16,6 +16,10 @@ impl Default for Jobs { fn default() -> Self { let (tx, rx) = mpsc::channel(); J
 
 pub fn data_dir() -> PathBuf { let d = std::env::var_os("CANVASSTUDIO_DATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("CanvasStudio")); let _ = std::fs::create_dir_all(&d); d }
 pub fn autosave_path() -> PathBuf { data_dir().join("autosave.cstudio") }
+/// Buka halaman web di browser bawaan. Di selftest alamatnya hanya dicatat.
+#[cfg(not(feature = "selftest"))] pub fn open_web(url: &str) { let w = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>(); unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), w("open").as_ptr(), w(url).as_ptr(), std::ptr::null(), std::ptr::null(), 1); } }
+#[cfg(feature = "selftest")] pub fn open_web(url: &str) { WEB.with(|w| *w.borrow_mut() = url.into()); }
+#[cfg(feature = "selftest")] thread_local! { pub static WEB: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) }; }
 pub fn load_prefs() -> Prefs { std::fs::read(data_dir().join("pengaturan.json")).ok().and_then(|d| serde_json::from_slice(&d).ok()).unwrap_or_default() }
 pub fn save_prefs(p: &Prefs) { if let Ok(d) = serde_json::to_vec_pretty(p) { let _ = io::write_atomic(&data_dir().join("pengaturan.json"), &d); } }
 fn ext(p: &Path) -> String { p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default() }
