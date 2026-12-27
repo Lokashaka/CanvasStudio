@@ -27,6 +27,7 @@ Installer dan versi portabel untuk Windows 10 dan 11 (64-bit) ada di [halaman ri
 - **File**: format `.cstudio`, buka dan ekspor PSD berlayer, ekspor PNG, JPG, dan WebP, simpan otomatis dengan pemulihan.
 - **Papan tulis** (`F2`): papan bersih selebar jendela untuk siaran dan mengajar, dengan pena, stabilo, panah, teks, penunjuk laser, halaman, dan latar putih, hitam, papan kapur, atau layar hijau. Gambarmu tetap seperti saat ditinggalkan.
 - **Rekaman** (`F9`): menyimpan MP4 (H.264) dari kanvas atau seluruh jendela, 720p sampai 1440p, 30 atau 60 fps, bisa dijeda dan bisa memakai suara mikrofon.
+- **Add-on**: skrip kecil dari komunitas yang menambah alat baru. Add-on hanya bisa mengubah kanvas, dan semua hasilnya bisa diurungkan.
 
 Tekan `F1` di aplikasi untuk melihat semua shortcut.
 
@@ -40,6 +41,13 @@ Tekan `F1` di aplikasi untuk melihat semua shortcut.
 ## Bahasa
 
 Bahasa bawaannya Inggris. Untuk bahasa Indonesia, buka **Edit > Settings…** (`Ctrl+K`), lalu pilih **Indonesia** di bagian atas.
+
+## Add-on
+
+Buka **Add-on > Kelola add-on…** untuk memasang tiga contoh (pita palet, panel komik, garis manga), atau memasang file `.csaddon` yang dibagikan orang lain.
+
+- **Buat sendiri:** add-on adalah folder berisi dua file teks. [Panduan add-on](docs/addons.id.md) dimulai dari contoh yang bisa selesai dalam lima menit. Pull request berisi add-on baru diterima di [`addons/`](addons).
+- **Menggambar dengan AI:** [add-on MCP](addons/mcp#bahasa-indonesia) adalah program terpisah yang membuat asisten seperti Claude bisa melihat kanvasmu dan menggambar di atasnya. Sambungannya mati sampai kamu menyalakannya, dan CanvasStudio selalu bertanya sebelum ada program yang tersambung.
 
 ## Format yang bisa dibuka dan diimpor
 

@@ -1,0 +1,29 @@
+{
+  "manifest_version": "0.3",
+  "name": "canvasstudio",
+  "display_name": "CanvasStudio",
+  "version": "1.0.0",
+  "description": "Look at your canvas and draw in CanvasStudio",
+  "long_description": "Connects to the CanvasStudio drawing app on this computer. In CanvasStudio, open Add-ons > Manage add-ons and turn on \"Let programs on this computer connect\" first.",
+  "author": { "name": "Lokashaka", "url": "https://github.com/Lokashaka" },
+  "repository": { "type": "git", "url": "https://github.com/Lokashaka/CanvasStudio" },
+  "homepage": "https://github.com/Lokashaka/CanvasStudio/tree/main/addons/mcp",
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/canvasstudio-mcp.exe",
+    "mcp_config": { "command": "${__dirname}/server/canvasstudio-mcp.exe", "args": [], "env": {} }
+  },
+  "tools": [
+    { "name": "canvasstudio_guide", "description": "Lists every drawing command" },
+    { "name": "canvasstudio_canvas_info", "description": "Reads the canvas and its layers" },
+    { "name": "canvasstudio_view", "description": "Looks at the picture" },
+    { "name": "canvasstudio_run_script", "description": "Draws with a script, as one undo step" },
+    { "name": "canvasstudio_undo", "description": "Undoes the latest steps" },
+    { "name": "canvasstudio_export", "description": "Saves the picture as a new file" },
+    { "name": "canvasstudio_new_canvas", "description": "Starts a new canvas" }
+  ],
+  "compatibility": { "platforms": ["win32"] },
+  "keywords": ["drawing", "art", "canvas"],
+  "license": "SEE LICENSE IN LICENSE.txt"
+}

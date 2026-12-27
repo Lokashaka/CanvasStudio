@@ -23,9 +23,10 @@ impl RecOpt { pub fn size(&self) -> (i32, i32) { let h = self.height.clamp(360, 
 const RATE: i64 = 48000;
 const SEC: i64 = 10_000_000;
 fn wide(s: &std::ffi::OsStr) -> Vec<u16> { use std::os::windows::ffi::OsStrExt; s.encode_wide().chain([0]).collect() }
-fn videos_dir() -> PathBuf {
-    use windows_sys::Win32::{System::Com::CoTaskMemFree, UI::Shell::{FOLDERID_Videos, SHGetKnownFolderPath}}; let mut p = std::ptr::null_mut();
-    unsafe { let ok = SHGetKnownFolderPath(&FOLDERID_Videos, 0, std::ptr::null_mut(), &mut p) == 0 && !p.is_null(); let d = if ok { let n = (0..).take_while(|&i| *p.add(i) != 0).count(); use std::os::windows::ffi::OsStringExt; PathBuf::from(std::ffi::OsString::from_wide(std::slice::from_raw_parts(p, n))) } else { crate::files::data_dir() }; CoTaskMemFree(p as _); d }
+fn videos_dir() -> PathBuf { known_dir(&windows_sys::Win32::UI::Shell::FOLDERID_Videos) }
+pub fn known_dir(id: &windows_sys::core::GUID) -> PathBuf {
+    use windows_sys::Win32::{System::Com::CoTaskMemFree, UI::Shell::SHGetKnownFolderPath}; let mut p = std::ptr::null_mut();
+    unsafe { let ok = SHGetKnownFolderPath(id, 0, std::ptr::null_mut(), &mut p) == 0 && !p.is_null(); let d = if ok { let n = (0..).take_while(|&i| *p.add(i) != 0).count(); use std::os::windows::ffi::OsStringExt; PathBuf::from(std::ffi::OsString::from_wide(std::slice::from_raw_parts(p, n))) } else { crate::files::data_dir() }; CoTaskMemFree(p as _); d }
 }
 /// Nama file berikutnya di folder itu, misalnya `CanvasStudio 2026-12-27 14.30.05.mp4`.
 pub fn new_path(dir: &Path) -> PathBuf {

@@ -1,5 +1,5 @@
-"""Kumpulkan teks lisensi semua pustaka yang ikut di dalam exe. Pakai: python tools/lisensi.py KELUARAN.txt"""
-import collections, json, pathlib, re, subprocess, sys
+"""Kumpulkan teks lisensi semua pustaka yang ikut di dalam exe. Pakai: python tools/lisensi.py KELUARAN.txt [NAMA]"""
+import collections, json, os, pathlib, re, subprocess, sys
 
 TARGET = "x86_64-pc-windows-gnu"
 run = lambda *a: subprocess.run(a, check=True, capture_output=True, text=True, encoding="utf8").stdout
@@ -22,11 +22,12 @@ for p in sorted(meta["packages"], key=lambda p: p["name"]):
 sysroot = pathlib.Path(run("rustc", "--print", "sysroot").strip()); rust = sysroot / "share/doc/rust/licenses"
 for n in ("MIT", "Apache-2.0"):
     for x in rust.glob(n + ".txt"): teks.setdefault(baca(x), []).append("Rust standard library")
-msys = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "C:/msys64/ucrt64/share/licenses")
+msys = pathlib.Path(os.environ.get("MSYS_LICENSES", "C:/msys64/ucrt64/share/licenses"))
 for d, n in (("crt", "COPYING.MinGW-w64-runtime.txt"), ("winpthreads", "COPYING"), ("gcc-libs", "COPYING.RUNTIME"), ("gcc-libs", "COPYING3")):
     teks.setdefault(baca(msys / d / n), []).append(f"mingw-w64 and GCC runtime ({d}/{n})")
 
-out = ["CanvasStudio uses the following third-party libraries. Each one keeps its own license;", "the no-selling condition of the CanvasStudio license does not apply to them.", ""] + daftar
+nama = sys.argv[2] if len(sys.argv) > 2 else "CanvasStudio"
+out = [f"{nama} uses the following third-party libraries. Each one keeps its own license;", "the no-selling condition of the CanvasStudio license does not apply to them.", ""] + daftar
 if tanpa: out += ["", "These packages ship without a license file. They use the license named here, with the standard text below:"] + [f"- {a}: {b}. {c}" for a, b, c in tanpa]
 for t, who in teks.items(): out += ["", "=" * 78, "Applies to: " + "; ".join(who), "=" * 78, "", t]
 pathlib.Path(sys.argv[1]).write_text("\n".join(out) + "\n", "utf8", newline="\r\n")

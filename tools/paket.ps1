@@ -18,4 +18,5 @@ Copy-Item LICENSE "$isi\LICENSE.txt"
 python tools\lisensi.py "$isi\THIRD-PARTY-LICENSES.txt"; if ($LASTEXITCODE) { throw 'Daftar lisensi gagal dibuat.' }
 Compress-Archive $isi "$keluar\CanvasStudio-$versi-portable.zip"
 & $iscc /Qp "/DVersi=$versi" "/DIsi=$isi" "/DKeluar=$keluar" tools\pemasang.iss; if ($LASTEXITCODE) { throw 'Installer gagal dibuat.' }
+python tools\addon.py $keluar; if ($LASTEXITCODE) { throw 'Paket add-on gagal dibuat.' }
 Get-ChildItem $keluar -File | ForEach-Object { '{0}  {1}  {2:N1} MB' -f (Get-FileHash $_.FullName).Hash, $_.Name, ($_.Length / 1MB) }

@@ -1,0 +1,26 @@
+{
+  "id": "comic-panels",
+  "name": { "en": "Comic panels", "id": "Panel komik" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Draws a page of empty comic panels with even gutters.",
+    "id": "Menggambar satu halaman panel komik kosong dengan jarak yang rata."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "panels",
+      "name": { "en": "Comic panels", "id": "Panel komik" },
+      "inputs": [
+        { "key": "rows", "label": { "en": "Rows", "id": "Baris" }, "type": "number", "min": 1, "max": 8, "default": 3 },
+        { "key": "cols", "label": { "en": "Columns", "id": "Kolom" }, "type": "number", "min": 1, "max": 6, "default": 2 },
+        { "key": "margin", "label": { "en": "Page margin", "id": "Margin halaman" }, "type": "number", "min": 0, "max": 400, "default": 80 },
+        { "key": "gap", "label": { "en": "Gutter", "id": "Jarak antar panel" }, "type": "number", "min": 0, "max": 200, "default": 24 },
+        { "key": "border", "label": { "en": "Border", "id": "Tebal garis" }, "type": "number", "min": 1, "max": 40, "default": 6 },
+        { "key": "varied", "label": { "en": "Vary the widths", "id": "Lebar bervariasi" }, "type": "check", "default": false },
+        { "key": "color", "label": { "en": "Line color", "id": "Warna garis" }, "type": "color", "default": "#000000" }
+      ]
+    }
+  ]
+}

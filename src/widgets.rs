@@ -15,7 +15,7 @@ pub fn theme(ctx: &Context) {
     ctx.all_styles_mut(|s| {
         let v = &mut s.visuals; *v = Visuals::dark(); v.panel_fill = BASE; v.window_fill = Color32::from_gray(44); v.extreme_bg_color = FIELD; v.faint_bg_color = Color32::from_gray(43); v.window_stroke = Stroke::new(1.0, Color32::from_gray(66)); v.override_text_color = Some(TEXT);
         v.selection.bg_fill = ACCENT; v.selection.stroke = Stroke::new(1.0, Color32::WHITE); v.hyperlink_color = ACCENT_HI; v.window_corner_radius = CornerRadius::same(8); v.menu_corner_radius = CornerRadius::same(6);
-        for (w, bg) in [(&mut v.widgets.inactive, 52), (&mut v.widgets.hovered, 64), (&mut v.widgets.active, 74), (&mut v.widgets.open, 60)] { w.bg_fill = Color32::from_gray(bg); w.weak_bg_fill = Color32::from_gray(bg); w.corner_radius = CornerRadius::same(4); w.bg_stroke = Stroke::NONE; w.expansion = 0.0; }
+        for (w, bg) in [(&mut v.widgets.inactive, 52), (&mut v.widgets.hovered, 64), (&mut v.widgets.active, 74), (&mut v.widgets.open, 60)] { w.bg_fill = Color32::from_gray(bg + 34); w.weak_bg_fill = Color32::from_gray(bg); w.corner_radius = CornerRadius::same(4); w.bg_stroke = Stroke::NONE; w.expansion = 0.0; }
         v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, LINE); v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, TEXT);
         s.spacing.item_spacing = vec2(6.0, 5.0); s.spacing.button_padding = vec2(8.0, 3.0); s.spacing.interact_size.y = 22.0; s.interaction.tooltip_delay = 0.35;
         for (t, z) in [(TextStyle::Body, 13.0), (TextStyle::Button, 13.0), (TextStyle::Small, 11.0), (TextStyle::Heading, 16.0)] { s.text_styles.insert(t, FontId::proportional(z)); }
@@ -42,7 +42,7 @@ fn icon_path(n: &str) -> &'static str {
         "marker" => "M8 15 L15 4 L20 7 L13 18 Z M8 15 L7 19 L10 20 L13 18 M4 21 L20 21", "arrow" => "M5 19 L19 5 M10 5 L19 5 L19 14", "laser" => "M3 20 C8 19.5 10.5 17 12.5 12.5 O 15.5 8.5 4.8 O 15.5 8.5 1.4",
         "board" => "M3 5 L21 5 L21 16 L3 16 Z M12 16 L12 20 M8 21 L12 17.5 L16 21 M7 12 C9 7 11 7 12 10 C13 12 15 12 17 9", "mic" => "M9 6 C9 2.5 15 2.5 15 6 L15 11 C15 14.5 9 14.5 9 11 Z M6 11 C6 18 18 18 18 11 M12 16.5 L12 20.5 M9 20.5 L15 20.5", "micoff" => "M9 6 C9 2.5 15 2.5 15 6 L15 11 C15 14.5 9 14.5 9 11 Z M6 11 C6 18 18 18 18 11 M12 16.5 L12 20.5 M4 4 L20 20",
         "pause" => "M9 6 L9 18 M15 6 L15 18", "play" => "M8 5 L18 12 L8 19 Z", "full" => "M14 4 L20 4 L20 10 M20 4 L14 10 M10 20 L4 20 L4 14 M4 20 L10 14", "close" => "M6 6 L18 18 M18 6 L6 18", "save" => "M12 4 L12 15 M7.5 10.5 L12 15 L16.5 10.5 M4 16 L4 20 L20 20 L20 16", "left" => "M14 7 L9 12 L14 17", "gear" => "M4 7 L20 7 M4 12 L20 12 M4 17 L20 17 O 9 7 2 O 15 12 2 O 8 17 2",
-        "down" => "M7 10 L12 15 L17 10", "right" => "M10 7 L15 12 L10 17", "reset" => "M5 12 C5 8 8 5 12 5 C16 5 19 8 19 12 C19 16 16 19 12 19 C9.5 19 7.5 18 6 16 M5 7 L5 12 L10 12", _ => "O 12 12 6",
+        "plug" => "M9 3 L9 8 M15 3 L15 8 M6 8 L18 8 L18 12 C18 18 6 18 6 12 Z M12 16.5 L12 21", "down" => "M7 10 L12 15 L17 10", "right" => "M10 7 L15 12 L10 17", "reset" => "M5 12 C5 8 8 5 12 5 C16 5 19 8 19 12 C19 16 16 19 12 19 C9.5 19 7.5 18 6 16 M5 7 L5 12 L10 12", _ => "O 12 12 6",
     }
 }
 pub fn icon(p: &Painter, r: Rect, name: &str, c: Color32) {

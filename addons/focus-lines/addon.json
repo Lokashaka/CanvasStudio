@@ -1,0 +1,34 @@
+{
+  "id": "focus-lines",
+  "name": { "en": "Manga lines", "id": "Garis manga" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Focus lines around a point, or speed lines across the page.",
+    "id": "Garis fokus ke satu titik, atau garis kecepatan di seluruh halaman."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "focus",
+      "name": { "en": "Focus lines", "id": "Garis fokus" },
+      "about": { "en": "With a selection, the lines point at its centre.", "id": "Bila ada seleksi, garis mengarah ke tengahnya." },
+      "inputs": [
+        { "key": "count", "label": { "en": "Lines", "id": "Jumlah garis" }, "type": "number", "min": 20, "max": 300, "default": 120 },
+        { "key": "inner", "label": { "en": "Empty centre", "id": "Ruang kosong" }, "type": "number", "min": 5, "max": 90, "default": 40 },
+        { "key": "width", "label": { "en": "Thickness", "id": "Ketebalan" }, "type": "number", "min": 1, "max": 100, "default": 25 },
+        { "key": "color", "label": { "en": "Color", "id": "Warna" }, "type": "color", "default": "#000000" }
+      ]
+    },
+    {
+      "id": "speed",
+      "name": { "en": "Speed lines", "id": "Garis kecepatan" },
+      "inputs": [
+        { "key": "count", "label": { "en": "Lines", "id": "Jumlah garis" }, "type": "number", "min": 10, "max": 200, "default": 60 },
+        { "key": "angle", "label": { "en": "Angle", "id": "Sudut" }, "type": "number", "min": -90, "max": 90, "default": 0 },
+        { "key": "width", "label": { "en": "Thickness", "id": "Ketebalan" }, "type": "number", "min": 1, "max": 100, "default": 20 },
+        { "key": "color", "label": { "en": "Color", "id": "Warna" }, "type": "color", "default": "#000000" }
+      ]
+    }
+  ]
+}

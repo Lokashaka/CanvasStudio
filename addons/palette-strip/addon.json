@@ -1,0 +1,25 @@
+{
+  "id": "palette-strip",
+  "name": { "en": "Palette strip", "id": "Pita palet" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Picks the main colors of your picture and paints them as swatches on a new layer.",
+    "id": "Mengambil warna utama gambarmu dan melukisnya sebagai kotak warna di layer baru."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "strip",
+      "name": { "en": "Palette from picture", "id": "Palet dari gambar" },
+      "inputs": [
+        { "key": "count", "label": { "en": "Colors", "id": "Jumlah warna" }, "type": "number", "min": 2, "max": 12, "default": 6 },
+        { "key": "place", "label": { "en": "Place", "id": "Posisi" }, "type": "choice", "default": "bottom", "options": [
+          { "value": "bottom", "label": { "en": "Bottom", "id": "Bawah" } },
+          { "value": "top", "label": { "en": "Top", "id": "Atas" } }
+        ] },
+        { "key": "codes", "label": { "en": "Write the color codes", "id": "Tulis kode warnanya" }, "type": "check", "default": false }
+      ]
+    }
+  ]
+}

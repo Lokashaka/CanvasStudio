@@ -27,6 +27,7 @@ The installer and the portable version for Windows 10 and 11 (64-bit) are on the
 - **Files**: the `.cstudio` format, layered PSD import and export, PNG, JPG, and WebP export, and autosave with recovery.
 - **Whiteboard** (`F2`): a clean full-window board for streaming and teaching, with a pen, highlighter, arrows, text, laser pointer, pages, and white, black, chalkboard, or green screen backgrounds. Your drawing stays as you left it.
 - **Recording** (`F9`): saves an MP4 (H.264) of the canvas or the whole window at 720p to 1440p and 30 or 60 fps, with optional microphone sound and pause.
+- **Add-ons**: small scripts from the community that add new tools. They can only change the canvas, and everything they do can be undone.
 - **Languages**: English and Indonesian. Switch in **Edit > Settings…** (`Ctrl+K`).
 
 Press `F1` in the app to see every shortcut.
@@ -37,6 +38,13 @@ Press `F1` in the app to see every shortcut.
 - To put your writing on top of a camera or game, choose the **Green screen** background and add a **Chroma Key** filter in OBS.
 - Recordings go to `Videos\CanvasStudio`. The toolbars are left out unless you turn on **Include panels and toolbars**.
 - The microphone is off until you turn it on. On Windows N editions, recording needs the Media Feature Pack.
+
+## Add-ons
+
+Open **Add-ons > Manage add-ons…** to install three examples (palette strip, comic panels, manga lines), or to install a `.csaddon` file that someone shared with you.
+
+- **Make your own:** an add-on is a folder with two text files. The [add-on guide](docs/addons.md) starts with one you can finish in five minutes. Pull requests with new add-ons are welcome in [`addons/`](addons).
+- **Draw with AI:** the [MCP add-on](addons/mcp) is a separate program that lets assistants such as Claude look at your canvas and draw on it. The connection is off until you turn it on, and CanvasStudio asks before any program connects.
 
 ## Formats you can open and import
 

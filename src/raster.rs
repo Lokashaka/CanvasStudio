@@ -20,6 +20,9 @@ pub fn shape(s: Shape, a: [f32; 2], b: [f32; 2], round: f32, sides: u32) -> Opti
     }
 }
 pub fn fill(p: &Path, w: i32, h: i32, aa: bool) -> Vec<u8> { let mut m = Mask::new(w as u32, h as u32).unwrap(); m.fill_path(p, FillRule::Winding, aa, Transform::identity()); m.take() }
+/// Seperti `fill`, tetapi hasilnya hanya seluas kotak bentuknya di dalam dokumen.
+pub fn fill_in(p: &Path, w: i32, h: i32) -> Option<(Vec<u8>, crate::gl::Rect)> { let b = p.bounds(); let q = crate::gl::clip(crate::gl::rectf(b.left() as f64 - 1.0, b.top() as f64 - 1.0, b.right() as f64 + 1.0, b.bottom() as f64 + 1.0), w, h)?; let mut m = Mask::new((q[2] - q[0]) as u32, (q[3] - q[1]) as u32)?; m.fill_path(p, FillRule::Winding, true, Transform::from_translate(-q[0] as f32, -q[1] as f32)); Some((m.take(), q)) }
+pub fn outline(p: &Path, width: f32) -> Option<Path> { p.stroke(&Stroke { width, line_cap: tiny_skia::LineCap::Round, line_join: tiny_skia::LineJoin::Round, ..Default::default() }, 1.0) }
 pub fn stroke(p: &Path, width: f32, w: i32, h: i32) -> Vec<u8> { let s = Stroke { width, line_cap: tiny_skia::LineCap::Round, line_join: tiny_skia::LineJoin::Miter, ..Default::default() }; p.stroke(&s, 1.0).map_or_else(|| vec![0; (w * h) as usize], |p| fill(&p, w, h, true)) }
 
 /// Gradasi dari c0 ke c1 (rgba lurus), hasil premultiplied dengan dither supaya tidak bergaris.

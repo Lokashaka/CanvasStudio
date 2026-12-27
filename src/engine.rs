@@ -36,6 +36,8 @@ pub struct Doc { pub w: i32, pub h: i32, pub dpi: u32, pub paper: [f32; 3], pub 
 
 struct Patch { tex: T, tiles: Vec<(i32, i32)>, cols: i32, atlas: T }
 enum Act { Patch(Patch), Doc(Box<(Doc, Doc)>) }
+/// Rombongan perubahan dari add-on: jadi satu langkah undo, atau dibatalkan utuh. `shared` = tekstur milik dokumen lama yang tidak boleh ditimpa.
+struct Batch { before: Doc, shared: std::collections::HashSet<*const Tex>, changed: bool, edits: usize }
 struct Step { label: String, act: Act, key: Option<String>, time: std::time::Instant }
 
 pub struct StrokeOpt { pub tex: T, pub erase: bool, pub lock: bool, pub opacity: f32, pub brush: Brush }
@@ -59,7 +61,7 @@ pub struct Engine {
     pub board: Option<u8>, touched: Option<*const Tex>,
     b: Bufs, over: HashMap<*const Tex, T>, hist: VecDeque<Step>, idx: usize, pub budget: usize, next_id: u32,
     dirty: Option<Rect>, pub need_view: bool, mips_stale: bool, tips: glow::Texture, grain: T, dab_buf: glow::Buffer, dab_vao: glow::VertexArray, one_vao: glow::VertexArray,
-    carry: T, mix_src: Option<T>, stroke: Option<Stroke>, pub tf: Option<Transform>, ft: Option<FilterState>, thumb: Option<T>, pub view_tex: Option<T>, last_ants: f64,
+    carry: T, mix_src: Option<T>, stroke: Option<Stroke>, pub tf: Option<Transform>, ft: Option<FilterState>, batch: Option<Batch>, r8: Option<T>, thumb: Option<T>, pub view_tex: Option<T>, last_ants: f64,
 }
 
 struct Look<'a> { opacity: f32, mode: &'a str, mask: Option<T>, clip: bool, tint: Option<[f32; 3]>, tone: Option<Tone> }
@@ -85,7 +87,7 @@ impl Engine {
         };
         let carry = glx.tex(32, 1, Fmt::Rgba16f); let b = Self::alloc(&glx, w, h);
         let mut e = Engine { glx, doc: Doc { w, h, dpi: 300, paper: [1.0; 3], paper_on: true, root: vec![], active: 0, sel: None }, view: View { cx: 0., cy: 0., zoom: 1., rot: 0., flip: false }, changed: false, edits: 0, grid: 0.0, board: None, touched: None,
-            b, over: Default::default(), hist: Default::default(), idx: 0, budget: 700 << 20, next_id: 1, dirty: None, need_view: true, mips_stale: true, tips, grain, dab_buf, dab_vao, one_vao, carry, mix_src: None, stroke: None, tf: None, ft: None, thumb: None, view_tex: None, last_ants: 0.0 };
+            b, over: Default::default(), hist: Default::default(), idx: 0, budget: 700 << 20, next_id: 1, dirty: None, need_view: true, mips_stale: true, tips, grain, dab_buf, dab_vao, one_vao, carry, mix_src: None, stroke: None, tf: None, ft: None, batch: None, r8: None, thumb: None, view_tex: None, last_ants: 0.0 };
         e.new_doc(w, h, 300, [1.0; 3], true); Ok(e)
     }
     fn alloc(g: &Glx, w: i32, h: i32) -> Bufs { Bufs { comp: g.tex_mips(w, h), scratch: g.tex(w, h, Fmt::Rgba8), stroke: g.tex(w, h, Fmt::Rgba16f), work: g.tex(w, h, Fmt::Rgba16f), temps: vec![] } }
@@ -122,11 +124,13 @@ impl Engine {
 
     // ================= Riwayat =================
     pub fn mutate(&mut self, label: &str, key: Option<String>, f: impl FnOnce(&mut Self)) {
+        if self.batch.is_some() { f(self); self.changed = true; self.edits += 1; return self.invalidate(None); }
         let before = self.doc.clone(); f(self); let after = self.doc.clone();
         if key.is_some() && self.idx == self.hist.len() { if let Some(s) = self.hist.back_mut() { if s.key == key && s.time.elapsed().as_millis() < 1200 { if let Act::Doc(d) = &mut s.act { d.1 = after; s.time = std::time::Instant::now(); self.changed = true; self.edits += 1; self.invalidate(None); return; } } } }
         self.push(label, Act::Doc(Box::new((before, after))), key); self.invalidate(None);
     }
     fn push(&mut self, label: &str, act: Act, key: Option<String>) {
+        if self.batch.is_some() { self.changed = true; self.edits += 1; return; }
         self.hist.truncate(self.idx); self.hist.push_back(Step { label: label.into(), act, key, time: std::time::Instant::now() }); self.idx = self.hist.len(); self.changed = true; self.edits += 1;
         let mut live = 0; let mut add = |t: &Option<T>| if let Some(t) = t { live += t.bytes }; walk(&self.doc.root, &mut |l| { add(&l.tex); add(&l.mask); });
         live += [&self.b.comp, &self.b.scratch, &self.b.stroke, &self.b.work].iter().map(|t| t.bytes).sum::<usize>() + self.b.temps.iter().map(|t| t.bytes).sum::<usize>();
@@ -160,8 +164,25 @@ impl Engine {
 
     /// Jadikan `n` langkah terakhir satu langkah undo. Hanya untuk langkah yang mengubah susunan layer.
     pub fn squash(&mut self, n: usize, label: &str) {
-        if n < 2 || self.idx != self.hist.len() || self.idx < n || self.hist.iter().skip(self.idx - n).any(|s| !matches!(s.act, Act::Doc(_))) { return; }
+        if n < 2 || self.batch.is_some() || self.idx != self.hist.len() || self.idx < n || self.hist.iter().skip(self.idx - n).any(|s| !matches!(s.act, Act::Doc(_))) { return; }
         let mut v = self.hist.split_off(self.idx - n); let (Some(Act::Doc(z)), Some(Act::Doc(a))) = (v.pop_back().map(|s| s.act), v.pop_front().map(|s| s.act)) else { return }; self.hist.push_back(Step { label: label.into(), act: Act::Doc(Box::new((a.0, z.1))), key: None, time: std::time::Instant::now() }); self.idx = self.hist.len();
+    }
+
+    // ================= Rombongan perubahan =================
+    /// Mulai rombongan. false bila goresan, transformasi, filter, atau rombongan lain sedang berjalan.
+    pub fn begin_batch(&mut self) -> bool {
+        if self.busy() || self.batch.is_some() { return false; } let before = self.doc.clone(); let mut shared = std::collections::HashSet::new();
+        walk(&before.root, &mut |l| for t in [&l.tex, &l.mask].into_iter().flatten() { shared.insert(Rc::as_ptr(t)); }); self.batch = Some(Batch { before, shared, changed: self.changed, edits: self.edits }); true
+    }
+    /// Selesai: catat sebagai satu langkah undo, atau kembalikan dokumen seperti semula. Hasil: apakah ada yang berubah.
+    pub fn end_batch(&mut self, keep: bool, label: &str) -> bool {
+        self.cancel_stroke(); if self.tf.is_some() { self.end_transform(false, ""); } if self.ft.is_some() { self.end_filter(false, ""); } let Some(b) = self.batch.take() else { return false }; if self.edits == b.edits { if !keep { self.doc = b.before; self.invalidate(None); } return false; }
+        if keep { let after = self.doc.clone(); self.push(label, Act::Doc(Box::new((b.before, after))), None); } else { let size = (self.doc.w, self.doc.h); self.doc = b.before; self.changed = b.changed; self.edits += 1; if size != (self.doc.w, self.doc.h) { self.realloc(); } } self.invalidate(None); true
+    }
+    /// Selama rombongan berjalan, tekstur lama disalin dulu sebelum digambari supaya undo cukup menyimpan dua susunan dokumen.
+    fn detach(&mut self, t: T) -> T {
+        if !self.batch.as_ref().is_some_and(|b| b.shared.contains(&Rc::as_ptr(&t))) { return t; } let n = self.glx.clone_tex(&t); let p = Rc::as_ptr(&t);
+        walk_mut(&mut self.doc.root, &mut |l| for x in [&mut l.tex, &mut l.mask].into_iter().flatten() { if Rc::as_ptr(x) == p { *x = n.clone(); } }); n
     }
 
     // ================= Halaman papan tulis: satu layer = satu halaman =================
@@ -242,7 +263,8 @@ impl Engine {
     }
 
     // ================= Goresan =================
-    pub fn begin_stroke(&mut self, o: StrokeOpt) {
+    pub fn begin_stroke(&mut self, mut o: StrokeOpt) {
+        o.tex = self.detach(o.tex);
         self.glx.clear(&self.b.stroke, [0.0; 4], None); self.glx.pass(&self.b.work, "COPY", &[("uTex", U::T(&o.tex))], None); self.glx.clear(&self.carry, [0.0; 4], None);
         self.over.insert(Rc::as_ptr(&o.tex), self.b.work.clone()); self.stroke = Some(Stroke { o, rect: None, frame: None, tiles: Default::default(), prev: Default::default() });
     }
@@ -291,7 +313,7 @@ impl Engine {
     }
     pub fn end_stroke(&mut self, label: &str) {
         self.flush_stroke(); let Some(st) = self.stroke.take() else { return }; self.over.remove(&Rc::as_ptr(&st.o.tex)); let Some(r) = st.rect else { return };
-        let p = self.capture(&st.o.tex, st.tiles.into_iter().collect()); self.glx.pass(&st.o.tex, "COPY", &[("uTex", U::T(&self.b.work))], Some(r)); st.o.tex.touch(); self.invalidate(Some(r)); self.push(label, Act::Patch(p), None);
+        let p = if self.batch.is_some() { Patch { tex: self.carry.clone(), tiles: vec![], cols: 1, atlas: self.carry.clone() } } else { self.capture(&st.o.tex, st.tiles.into_iter().collect()) }; self.glx.pass(&st.o.tex, "COPY", &[("uTex", U::T(&self.b.work))], Some(r)); st.o.tex.touch(); self.invalidate(Some(r)); self.push(label, Act::Patch(p), None);
     }
     pub fn cancel_stroke(&mut self) { if let Some(st) = self.stroke.take() { self.over.remove(&Rc::as_ptr(&st.o.tex)); if st.rect.is_some() { self.invalidate(st.rect); } } }
 
@@ -300,6 +322,11 @@ impl Engine {
     pub fn apply_mask_color(&mut self, m: &[u8], c: [f32; 3], erase: bool, opacity: f32, label: &str) {
         let Some(bb) = pixels::mask_box(m, self.doc.w, self.doc.h) else { return }; if !self.begin_plain(erase, opacity) { return; }
         let t = self.glx.tex(self.doc.w, self.doc.h, Fmt::R8); self.glx.write(&t, m, t.full()); self.glx.pass(&self.b.stroke, "TINTMASK", &[("uTex", U::T(&t)), ("uColor", U::V4([c[0], c[1], c[2], 1.0]))], None); self.mark(bb); self.end_stroke(label);
+    }
+    /// Seperti `apply_mask_color`, tetapi mask hanya seluas `r` (harus di dalam dokumen).
+    pub fn apply_mask_in(&mut self, m: &[u8], r: Rect, c: [f32; 3], erase: bool, opacity: f32, label: &str) {
+        if !self.begin_plain(erase, opacity) { return; } let (w, h) = (self.doc.w, self.doc.h); let t = match &self.r8 { Some(t) if (t.w, t.h) == (w, h) => t.clone(), _ => { let t = self.glx.tex(w, h, Fmt::R8); self.r8 = Some(t.clone()); t } };
+        self.glx.write(&t, m, r); self.glx.pass(&self.b.stroke, "TINTMASK", &[("uTex", U::T(&t)), ("uColor", U::V4([c[0], c[1], c[2], 1.0]))], Some(r)); self.mark(r); self.end_stroke(label);
     }
     /// Terapkan gambar premultiplied seukuran dokumen ke layer aktif.
     pub fn apply_rgba(&mut self, p: &[u8], erase: bool, label: &str) { if !self.begin_plain(erase, 1.0) { return; } let t = self.layer_tex(); self.glx.write(&t, p, t.full()); self.glx.pass(&self.b.stroke, "COPY", &[("uTex", U::T(&t))], None); self.mark(t.full()); self.end_stroke(label); }
