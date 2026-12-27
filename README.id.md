@@ -25,8 +25,19 @@ Installer dan versi portabel untuk Windows 10 dan 11 (64-bit) ada di [halaman ri
 - **Alat**: ember dengan tutup celah, isi laso, gradasi, bentuk, teks, seleksi, tongkat ajaib, transformasi bebas dan perspektif, simetri.
 - **Filter**: rona/saturasi, kecerahan/kontras, balik warna, posterisasi, blur, pertajam, ekstrak garis.
 - **File**: format `.cstudio`, buka dan ekspor PSD berlayer, ekspor PNG, JPG, dan WebP, simpan otomatis dengan pemulihan.
+- **Papan tulis** (`F2`): papan bersih selebar jendela untuk siaran dan mengajar, dengan pena, stabilo, panah, teks, penunjuk laser, halaman, dan latar putih, hitam, papan kapur, atau layar hijau. Gambarmu tetap seperti saat ditinggalkan.
+- **Rekaman** (`F9`): menyimpan MP4 (H.264) dari kanvas atau seluruh jendela, 720p sampai 1440p, 30 atau 60 fps, bisa dijeda dan bisa memakai suara mikrofon.
 
 Tekan `F1` di aplikasi untuk melihat semua shortcut.
+
+## Siaran dan rekaman
+
+- Di OBS, tambahkan **Window Capture** untuk CanvasStudio, tekan `F2`, lalu sembunyikan bilah alat dengan `Tab`. `F11` untuk layar penuh.
+- Supaya tulisanmu tampil di atas kamera atau game, pilih latar **Layar hijau** dan pasang filter **Chroma Key** di OBS.
+- Rekaman masuk ke `Videos\CanvasStudio`. Bilah alat tidak ikut terekam, kecuali **Ikutkan panel dan bilah alat** dinyalakan.
+- Mikrofon mati sampai kamu menyalakannya. Di Windows edisi N, perekam butuh Media Feature Pack.
+
+## Bahasa
 
 Bahasa bawaannya Inggris. Untuk bahasa Indonesia, buka **Edit > Settings…** (`Ctrl+K`), lalu pilih **Indonesia** di bagian atas.
 
@@ -72,7 +83,7 @@ cargo test
 cargo run --features selftest
 ```
 
-Perintah kedua membuka jendela aplikasi dan mencobanya otomatis dengan mouse dan pen simulasi selama sekitar 35 detik. Jangan gerakkan mouse selama uji berjalan. Tangkapan layarnya masuk ke `target\uji`. Untuk memisahkannya dari pengaturanmu sendiri, isi variabel `CANVASSTUDIO_DATA` dengan folder kosong.
+Perintah kedua membuka jendela aplikasi dan mencobanya otomatis dengan mouse dan pen simulasi selama sekitar 45 detik. Jangan gerakkan mouse selama uji berjalan. Tangkapan layarnya masuk ke `target\uji`. Untuk memisahkannya dari pengaturanmu sendiri, isi variabel `CANVASSTUDIO_DATA` dengan folder kosong.
 
 ## Dukung proyek ini
 

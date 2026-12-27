@@ -276,7 +276,7 @@ void main(){ float m=texelFetch(uTex,ivec2(gl_FragCoord.xy),0).r*uColor.a; o=vec
 pub const FS_VIEW: &str = r#"#version 330 core
 
 uniform sampler2D uComp, uSel; uniform mat3 uInv; uniform vec2 uDoc; uniform vec3 uBg; uniform bool uUseSel, uNearest;
-uniform float uTime, uGrid, uPx; uniform vec3 uCheckA, uCheckB;
+uniform float uTime, uGrid, uPx; uniform vec3 uCheckA, uCheckB, uPaper; uniform int uBoard;
 out vec4 o;
 float selAt(vec2 d){ return texture(uSel, d/uDoc).r; }
 void main(){
@@ -288,6 +288,11 @@ void main(){
   if(inside<=0.0){ o=vec4(bg,1.0); return; }
   vec4 c = uNearest ? texelFetch(uComp, clamp(ivec2(floor(d)),ivec2(0),ivec2(uDoc)-1),0) : texture(uComp, d/uDoc, -0.5);
   vec2 ck=floor(sp/9.0); vec3 chk = mod(ck.x+ck.y,2.0)<0.5? uCheckA : uCheckB;
+  if(uBoard>=0){ // papan tulis: motif berada di bawah tinta
+    chk=uPaper; vec3 ink = dot(uPaper,vec3(0.3,0.6,0.1))>0.5 ? vec3(0.0):vec3(1.0); vec2 g=abs(fract(d/60.0-0.5)-0.5)*60.0/uPx; float l=0.0;
+    if(uBoard==1) l=1.0-clamp(min(g.x,g.y),0.0,1.0); else if(uBoard==2) l=(1.0-clamp(length(g)-1.2,0.0,1.0))*2.2; else if(uBoard==3) l=1.0-clamp(g.y,0.0,1.0);
+    chk=mix(chk,ink,l*0.13);
+  }
   vec3 col = c.rgb + chk*(1.0-c.a);
   if(uGrid>0.0){
     vec2 g=abs(fract(d/uGrid-0.5)-0.5)*uGrid/uPx; float l=1.0-clamp(min(g.x,g.y),0.0,1.0);
@@ -378,4 +383,17 @@ pub fn source(name: &str) -> (&'static str, &'static str) {
     };
     (VS_FULL, fs)
 }
+// Perekam: gambar layar jadi NV12 dalam satu tekstur satu kanal.
+pub const VS_NV12: &str = "#version 330 core\nvoid main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position=vec4(p*2.0-1.0,0.0,1.0); }";
+/// Baris 0 sasaran = baris teratas gambar. BT.709 rentang terbatas, urutan UV sesuai NV12.
+pub const FS_NV12: &str = r#"#version 330 core
+uniform sampler2D uRgb; uniform ivec2 uSize; out vec4 o;
+vec3 at(int x,int y){ return texelFetch(uRgb, ivec2(min(x,uSize.x-1), uSize.y-1-min(y,uSize.y-1)), 0).rgb; }
+const vec3 K=vec3(0.2126,0.7152,0.0722);
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy); float v;
+  if(p.y<uSize.y) v=(16.0+219.0*dot(at(p.x,p.y),K))/255.0;
+  else { int x=p.x/2*2, y=(p.y-uSize.y)*2; vec3 c=(at(x,y)+at(x+1,y)+at(x,y+1)+at(x+1,y+1))*0.25; float l=dot(c,K); v=(128.0+224.0*((p.x&1)==0 ? (c.b-l)/1.8556 : (c.r-l)/1.5748))/255.0; }
+  o=vec4(v,0.0,0.0,1.0);
+}"#;
 pub fn blend_index(mode: &str) -> i32 { BLEND_MODES.iter().position(|m| m.0 == mode).unwrap_or(0) as i32 }

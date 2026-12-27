@@ -2,12 +2,17 @@
 use crate::engine::TextInfo;
 use tiny_skia::{FillRule, Mask, Path, PathBuilder, Rect, Stroke, Transform};
 
-#[derive(Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)] pub enum Shape { Line, Rect, Ellipse, Polygon }
+#[derive(Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)] pub enum Shape { Line, Rect, Ellipse, Polygon, Arrow }
+impl Shape { /// Bentuk terbuka: hanya punya garis, tidak bisa diisi.
+    pub fn open(self) -> bool { matches!(self, Shape::Line | Shape::Arrow) } }
+/// Dua sirip kepala panah yang ujungnya di `b`, untuk garis setebal `w`.
+pub fn fins(a: [f32; 2], b: [f32; 2], w: f32) -> [[f32; 2]; 2] { let (dx, dy) = (b[0] - a[0], b[1] - a[1]); let l = dx.hypot(dy).max(1e-3); let k = (w * 4.0).max(16.0).min(l * 0.6); let t = dy.atan2(dx); [2.62f32, -2.62].map(|d| [b[0] + (t + d).cos() * k, b[1] + (t + d).sin() * k]) }
 pub fn polygon(p: &[[f32; 2]], close: bool) -> Option<Path> { let mut b = PathBuilder::new(); b.move_to(p.first()?[0], p[0][1]); for q in &p[1..] { b.line_to(q[0], q[1]); } if close { b.close(); } b.finish() }
 pub fn shape(s: Shape, a: [f32; 2], b: [f32; 2], round: f32, sides: u32) -> Option<Path> {
     let (x0, y0, x1, y1) = (a[0].min(b[0]), a[1].min(b[1]), a[0].max(b[0]), a[1].max(b[1]));
     match s {
         Shape::Line => polygon(&[a, b], false),
+        Shape::Arrow => { let [l, r] = fins(a, b, round); let mut p = PathBuilder::new(); p.move_to(a[0], a[1]); p.line_to(b[0], b[1]); p.move_to(l[0], l[1]); p.line_to(b[0], b[1]); p.line_to(r[0], r[1]); p.finish() } // `round` = tebal garis
         Shape::Ellipse => PathBuilder::from_oval(Rect::from_ltrb(x0, y0, x1, y1)?),
         Shape::Rect => { let r = round.min((x1 - x0) / 2.0).min((y1 - y0) / 2.0); let rc = Rect::from_ltrb(x0, y0, x1, y1)?; if r < 0.5 { return Some(PathBuilder::from_rect(rc)); }
             let k = r * 0.5523; let mut p = PathBuilder::new(); p.move_to(x0 + r, y0); p.line_to(x1 - r, y0); p.cubic_to(x1 - r + k, y0, x1, y0 + r - k, x1, y0 + r); p.line_to(x1, y1 - r); p.cubic_to(x1, y1 - r + k, x1 - r + k, y1, x1 - r, y1); p.line_to(x0 + r, y1); p.cubic_to(x0 + r - k, y1, x0, y1 - r + k, x0, y1 - r); p.line_to(x0, y0 + r); p.cubic_to(x0, y0 + r - k, x0 + r - k, y0, x0 + r, y0); p.close(); p.finish() }

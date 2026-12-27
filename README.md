@@ -25,9 +25,18 @@ The installer and the portable version for Windows 10 and 11 (64-bit) are on the
 - **Tools**: fill with gap closing, lasso fill, gradients, shapes, text, selections, magic wand, free and perspective transform, and symmetry.
 - **Filters**: hue/saturation, brightness/contrast, invert, posterize, blur, sharpen, and line extraction.
 - **Files**: the `.cstudio` format, layered PSD import and export, PNG, JPG, and WebP export, and autosave with recovery.
+- **Whiteboard** (`F2`): a clean full-window board for streaming and teaching, with a pen, highlighter, arrows, text, laser pointer, pages, and white, black, chalkboard, or green screen backgrounds. Your drawing stays as you left it.
+- **Recording** (`F9`): saves an MP4 (H.264) of the canvas or the whole window at 720p to 1440p and 30 or 60 fps, with optional microphone sound and pause.
 - **Languages**: English and Indonesian. Switch in **Edit > Settings…** (`Ctrl+K`).
 
 Press `F1` in the app to see every shortcut.
+
+## Streaming and recording
+
+- For OBS, add a **Window Capture** of CanvasStudio, press `F2`, then hide the toolbars with `Tab`. `F11` switches to full screen.
+- To put your writing on top of a camera or game, choose the **Green screen** background and add a **Chroma Key** filter in OBS.
+- Recordings go to `Videos\CanvasStudio`. The toolbars are left out unless you turn on **Include panels and toolbars**.
+- The microphone is off until you turn it on. On Windows N editions, recording needs the Media Feature Pack.
 
 ## Formats you can open and import
 
@@ -71,7 +80,7 @@ cargo test
 cargo run --features selftest
 ```
 
-The second command opens the app window and tries it automatically with a simulated mouse and pen for about 35 seconds. Do not move the mouse while it runs. Screenshots go to `target\uji`. To keep your own settings separate, set `CANVASSTUDIO_DATA` to an empty folder.
+The second command opens the app window and tries it automatically with a simulated mouse and pen for about 45 seconds. Do not move the mouse while it runs. Screenshots go to `target\uji`. To keep your own settings separate, set `CANVASSTUDIO_DATA` to an empty folder.
 
 ## Adding interface text
 

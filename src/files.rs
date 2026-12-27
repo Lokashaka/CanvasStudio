@@ -16,6 +16,7 @@ impl Default for Jobs { fn default() -> Self { let (tx, rx) = mpsc::channel(); J
 
 pub fn data_dir() -> PathBuf { let d = std::env::var_os("CANVASSTUDIO_DATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("CanvasStudio")); let _ = std::fs::create_dir_all(&d); d }
 pub fn autosave_path() -> PathBuf { data_dir().join("autosave.cstudio") }
+pub fn board_path() -> PathBuf { data_dir().join("papan.cstudio") }
 /// Buka halaman web di browser bawaan. Di selftest alamatnya hanya dicatat.
 #[cfg(not(feature = "selftest"))] pub fn open_web(url: &str) { let w = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>(); unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), w("open").as_ptr(), w(url).as_ptr(), std::ptr::null(), std::ptr::null(), 1); } }
 #[cfg(feature = "selftest")] pub fn open_web(url: &str) { WEB.with(|w| *w.borrow_mut() = url.into()); }
@@ -33,7 +34,7 @@ impl App {
         let mut revs = vec![]; fn conv(a: &App, l: &[Layer], r: &mut Vec<u64>) -> Vec<RawLayer> { l.iter().map(|l| RawLayer { p: l.p.clone(), tex: l.tex.as_ref().map(|t| a.blob(t, r)), mask: l.mask.as_ref().map(|t| a.blob(t, r)), children: conv(a, &l.children, r) }).collect() }
         let d = &self.e.doc; let layers = conv(self, &d.root, &mut revs); (RawDoc { w: d.w, h: d.h, dpi: d.dpi, paper: d.paper, paper_on: d.paper_on, active: d.active, layers }, revs)
     }
-    fn write_doc(&mut self, path: PathBuf, auto: bool) {
+    pub fn write_doc(&mut self, path: PathBuf, auto: bool) {
         let (mut d, revs) = self.raw(); self.e.glx.restore(); let tx = self.jobs.tx.clone(); self.jobs.running += 1; let edits = self.e.edits;
         std::thread::spawn(move || { let mut cache = vec![]; let mut it = revs.into_iter(); fn f(l: &mut [RawLayer], it: &mut dyn Iterator<Item = u64>, c: &mut Vec<(u64, Packed)>) { for l in l { for b in [&mut l.tex, &mut l.mask].into_iter().flatten() { let rev = it.next().unwrap(); if let Data::Raw(r) = &b.data { b.data = Data::Packed(Arc::new(io::pack(r))); } if let Data::Packed(p) = &b.data { c.push((rev, (b.rect, p.clone()))); } } f(&mut l.children, it, c); } } f(&mut d.layers, &mut it, &mut cache);
             let res = io::encode(&d).and_then(|b| io::write_atomic(&path, &b)); let _ = tx.send(Done::Saved { path, auto, edits, res, cache }); });
@@ -41,14 +42,14 @@ impl App {
     pub fn save(&mut self, ask: bool) {
         let p = match (&self.path, ask) { (Some(p), false) if ext(p) == "cstudio" => p.clone(), _ => match rfd::FileDialog::new().set_title(tl("Simpan gambar")).add_filter(tl("Dokumen CanvasStudio"), &["cstudio"]).set_file_name(format!("{}.cstudio", self.name)).save_file() { Some(p) => if ext(&p) == "cstudio" { p } else { p.with_extension("cstudio") }, None => { self.jobs.after = None; return } } }; self.write_doc(p, false);
     }
-    pub fn autosave(&mut self) { if self.p.autosave_min > 0.0 && self.e.edits != self.auto_rev && self.e.changed && !self.e.busy() && self.jobs.running == 0 && self.last_auto.elapsed().as_secs_f32() > self.p.autosave_min * 60.0 { self.auto_rev = self.e.edits; self.last_auto = std::time::Instant::now(); self.write_doc(autosave_path(), true); } }
+    pub fn autosave(&mut self) { if self.board.is_some() { if self.last_auto.elapsed().as_secs() > 60 && self.jobs.running == 0 && !self.e.busy() { self.last_auto = std::time::Instant::now(); self.board_save(); } return; } if self.p.autosave_min > 0.0 && self.e.edits != self.auto_rev && self.e.changed && !self.e.busy() && self.jobs.running == 0 && self.last_auto.elapsed().as_secs_f32() > self.p.autosave_min * 60.0 { self.auto_rev = self.e.edits; self.last_auto = std::time::Instant::now(); self.write_doc(autosave_path(), true); } }
     pub fn poll_jobs(&mut self) {
         while let Ok(d) = self.jobs.rx.try_recv() { self.jobs.running -= 1; match d {
             Done::Saved { path, auto, edits, res, cache } => { self.jobs.cache = cache.into_iter().collect(); match res { Err(m) => { self.jobs.after = None; self.say(tf("Gagal menyimpan: {0}", &[&m])); } Ok(()) if auto => {} Ok(()) => { if edits == self.e.edits { self.e.changed = false; } self.set_path(path); let _ = std::fs::remove_file(autosave_path()); self.say(tl("Tersimpan.")); if let Some(n) = self.jobs.after.take() { self.proceed(n); } } } }
             Done::Exported(p, r) => match r { Ok(()) => self.say(tf("Diekspor ke {0}", &[&p.file_name().unwrap_or_default().to_string_lossy()])), Err(m) => self.say(tf("Gagal mengekspor: {0}", &[&m])) },
         } }
     }
-    pub fn set_path(&mut self, p: PathBuf) { self.name = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| tl("Tanpa judul").into()); self.p.recent.retain(|x| *x != p); self.p.recent.insert(0, p.clone()); self.p.recent.truncate(8); self.path = Some(p); save_prefs(&self.p); }
+    pub fn set_path(&mut self, p: PathBuf) { self.name = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| tl("Tanpa judul").into()); self.p.recent.retain(|x| *x != p); self.p.recent.insert(0, p.clone()); self.p.recent.truncate(8); self.path = Some(p); save_prefs(&self.prefs_out()); }
     pub fn open_dialog(&mut self) { if let Some(p) = picker(tl("Buka gambar")).pick_file() { self.open_path(p); } }
     pub fn import_dialog(&mut self) { if let Some(v) = picker(tl("Impor sebagai layer")).pick_files() { for p in v { self.import(&p); } } }
     pub fn load_raw(&mut self, d: RawDoc) -> Result<(), String> {

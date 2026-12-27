@@ -55,6 +55,8 @@ struct Bufs { comp: T, scratch: T, stroke: T, work: T, temps: Vec<T> }
 
 pub struct Engine {
     pub glx: Glx, pub doc: Doc, pub view: View, pub changed: bool, pub edits: usize, pub grid: f32,
+    /// Papan tulis: kertas dan motifnya digambar saat ditampilkan (0 polos, 1 kotak, 2 titik, 3 garis).
+    pub board: Option<u8>, touched: Option<*const Tex>,
     b: Bufs, over: HashMap<*const Tex, T>, hist: VecDeque<Step>, idx: usize, pub budget: usize, next_id: u32,
     dirty: Option<Rect>, pub need_view: bool, mips_stale: bool, tips: glow::Texture, grain: T, dab_buf: glow::Buffer, dab_vao: glow::VertexArray, one_vao: glow::VertexArray,
     carry: T, mix_src: Option<T>, stroke: Option<Stroke>, pub tf: Option<Transform>, ft: Option<FilterState>, thumb: Option<T>, pub view_tex: Option<T>, last_ants: f64,
@@ -82,7 +84,7 @@ impl Engine {
             gl.bind_vertex_array(None); (b, v, o)
         };
         let carry = glx.tex(32, 1, Fmt::Rgba16f); let b = Self::alloc(&glx, w, h);
-        let mut e = Engine { glx, doc: Doc { w, h, dpi: 300, paper: [1.0; 3], paper_on: true, root: vec![], active: 0, sel: None }, view: View { cx: 0., cy: 0., zoom: 1., rot: 0., flip: false }, changed: false, edits: 0, grid: 0.0,
+        let mut e = Engine { glx, doc: Doc { w, h, dpi: 300, paper: [1.0; 3], paper_on: true, root: vec![], active: 0, sel: None }, view: View { cx: 0., cy: 0., zoom: 1., rot: 0., flip: false }, changed: false, edits: 0, grid: 0.0, board: None, touched: None,
             b, over: Default::default(), hist: Default::default(), idx: 0, budget: 700 << 20, next_id: 1, dirty: None, need_view: true, mips_stale: true, tips, grain, dab_buf, dab_vao, one_vao, carry, mix_src: None, stroke: None, tf: None, ft: None, thumb: None, view_tex: None, last_ants: 0.0 };
         e.new_doc(w, h, 300, [1.0; 3], true); Ok(e)
     }
@@ -138,13 +140,13 @@ impl Engine {
     fn step(&mut self, back: bool) -> Option<String> {
         if self.busy() { return None; }
         let i = if back { self.idx.checked_sub(1)? } else if self.idx < self.hist.len() { self.idx } else { return None };
-        self.idx = if back { i } else { i + 1 }; let label = self.hist[i].label.clone();
+        self.touched = None; self.idx = if back { i } else { i + 1 }; let label = self.hist[i].label.clone();
         let mut s = std::mem::replace(&mut self.hist[i].act, Act::Patch(Patch { tex: self.carry.clone(), tiles: vec![], cols: 1, atlas: self.carry.clone() }));
         match &mut s {
             Act::Patch(p) => {
                 let cur = self.capture(&p.tex, p.tiles.clone());
                 for (i, &(x, y)) in p.tiles.iter().enumerate() { let i = i as i32; let (px, py) = (x * TILE, y * TILE); self.glx.copy(&p.atlas, &p.tex, (i % p.cols) * TILE, (i / p.cols) * TILE, TILE.min(p.tex.w - px), TILE.min(p.tex.h - py), px, py); }
-                p.tex.touch(); *p = cur;
+                p.tex.touch(); self.touched = Some(Rc::as_ptr(&p.tex)); *p = cur;
             }
             Act::Doc(d) => { let size = (self.doc.w, self.doc.h); self.doc = if back { d.0.clone() } else { d.1.clone() }; if size != (self.doc.w, self.doc.h) { self.realloc(); } }
         }
@@ -155,6 +157,21 @@ impl Engine {
     pub fn can_undo(&self) -> bool { self.idx > 0 } pub fn can_redo(&self) -> bool { self.idx < self.hist.len() }
     pub fn busy(&self) -> bool { self.stroke.is_some() || self.tf.is_some() || self.ft.is_some() }
     pub fn stroking(&self) -> bool { self.stroke.is_some() }
+
+    /// Jadikan `n` langkah terakhir satu langkah undo. Hanya untuk langkah yang mengubah susunan layer.
+    pub fn squash(&mut self, n: usize, label: &str) {
+        if n < 2 || self.idx != self.hist.len() || self.idx < n || self.hist.iter().skip(self.idx - n).any(|s| !matches!(s.act, Act::Doc(_))) { return; }
+        let mut v = self.hist.split_off(self.idx - n); let (Some(Act::Doc(z)), Some(Act::Doc(a))) = (v.pop_back().map(|s| s.act), v.pop_front().map(|s| s.act)) else { return }; self.hist.push_back(Step { label: label.into(), act: Act::Doc(Box::new((a.0, z.1))), key: None, time: std::time::Instant::now() }); self.idx = self.hist.len();
+    }
+
+    // ================= Halaman papan tulis: satu layer = satu halaman =================
+    /// (halaman aktif, jumlah halaman)
+    pub fn page(&self) -> (usize, usize) { (self.doc.root.iter().position(|l| l.id == self.doc.active).unwrap_or(0), self.doc.root.len()) }
+    pub fn page_go(&mut self, i: usize) { if self.busy() { return; } let i = i.min(self.doc.root.len().saturating_sub(1)); for (k, l) in self.doc.root.iter_mut().enumerate() { l.visible = k == i; } if let Some(l) = self.doc.root.get(i) { self.doc.active = l.id; } self.invalidate(None); }
+    pub fn page_add(&mut self) { let (i, n) = self.page(); let l = self.make(&tf("Halaman {0}", &[&(n + 1)])); self.mutate("Halaman baru", None, |e| { let id = l.id; for x in &mut e.doc.root { x.visible = false; } e.doc.root.insert((i + 1).min(n), l); e.doc.active = id; }); }
+    pub fn page_del(&mut self) { let (i, n) = self.page(); if n < 2 { return self.clear(); } self.mutate("Hapus halaman", None, |e| { e.doc.root.remove(i); let k = i.min(n - 2); e.doc.root[k].visible = true; e.doc.active = e.doc.root[k].id; }); }
+    /// Setelah undo/redo: tampilkan halaman yang baru saja berubah.
+    pub fn page_fix(&mut self) { let t = self.touched.take(); let i = t.and_then(|t| self.doc.root.iter().position(|l| l.tex.as_ref().is_some_and(|x| Rc::as_ptr(x) == t))).unwrap_or(self.page().0); self.page_go(i); }
 
     // ================= Komposit =================
     pub fn invalidate(&mut self, r: Option<Rect>) { let r = r.unwrap_or([0, 0, self.doc.w, self.doc.h]); self.dirty = union(self.dirty, Some(r)); self.need_view = true; }
@@ -195,7 +212,7 @@ impl Engine {
         let root = std::mem::take(&mut self.doc.root); self.render_list(&root, target, 0, r, o); self.doc.root = root;
     }
     fn bake(&mut self, list: &[Layer]) -> T { let t = self.layer_tex(); self.render_list(list, &t, 0, t.full(), Opt::default()); t }
-    pub fn update_comp(&mut self) { if let Some(r) = self.dirty.take().and_then(|r| clip(r, self.doc.w, self.doc.h)) { let c = self.b.comp.clone(); self.composite(&c, r, true, Opt::default()); c.touch(); self.mips_stale = true; self.need_view = true; } }
+    pub fn update_comp(&mut self) { if let Some(r) = self.dirty.take().and_then(|r| clip(r, self.doc.w, self.doc.h)) { let c = self.b.comp.clone(); self.composite(&c, r, self.board.is_none(), Opt::default()); c.touch(); self.mips_stale = true; self.need_view = true; } }
     pub fn comp(&self) -> &T { &self.b.comp }
 
     // ================= Tampilan =================
@@ -209,7 +226,7 @@ impl Engine {
         if small && self.mips_stale { self.glx.mips(c); self.mips_stale = false; }
         unsafe { let gl = &self.glx.gl; gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(c.t)); gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MIN_FILTER, if small { glow::LINEAR_MIPMAP_LINEAR } else { glow::LINEAR } as i32); }
         let z = self.view.zoom as f32; let sel = self.doc.sel.as_ref();
-        self.glx.pass(self.view_tex.as_ref().unwrap(), "VIEW", &[("uComp", U::T(c)), ("uSel", sel.map_or(U::No, |s| U::T(&s.tex))), ("uInv", U::M(self.doc_to_view(vw as f64, vh as f64).inv())), ("uDoc", U::V2([self.doc.w as f32, self.doc.h as f32])), ("uBg", U::V3(bg)), ("uUseSel", U::B(sel.is_some())), ("uNearest", U::B(z >= 2.5)), ("uTime", U::F((time % 1000.0) as f32)), ("uGrid", U::F(if self.grid * z > 5.0 { self.grid } else { 0.0 })), ("uPx", U::F(1.0 / z)), ("uCheckA", U::V3([0.78; 3])), ("uCheckB", U::V3([0.92; 3]))], None);
+        self.glx.pass(self.view_tex.as_ref().unwrap(), "VIEW", &[("uComp", U::T(c)), ("uSel", sel.map_or(U::No, |s| U::T(&s.tex))), ("uInv", U::M(self.doc_to_view(vw as f64, vh as f64).inv())), ("uDoc", U::V2([self.doc.w as f32, self.doc.h as f32])), ("uBg", U::V3(bg)), ("uUseSel", U::B(sel.is_some())), ("uNearest", U::B(z >= 2.5)), ("uTime", U::F((time % 1000.0) as f32)), ("uGrid", U::F(if self.grid * z > 5.0 { self.grid } else { 0.0 })), ("uPx", U::F(1.0 / z)), ("uBoard", U::I(self.board.map_or(-1, |k| k as i32))), ("uPaper", U::V3(self.doc.paper)), ("uCheckA", U::V3([0.78; 3])), ("uCheckB", U::V3([0.92; 3]))], None);
         fresh
     }
     pub fn pick(&mut self, x: f64, y: f64, layer_only: bool) -> Option<[f32; 3]> {

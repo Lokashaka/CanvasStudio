@@ -1,6 +1,6 @@
 # CanvasStudio Privacy Policy
 
-Last updated: December 26, 2026
+Last updated: December 27, 2026
 
 This policy covers the CanvasStudio desktop app for Windows, published by Lokashaka. In the Microsoft Store it is called "CanvasStudio by Lokashaka".
 
@@ -14,9 +14,12 @@ Nothing. CanvasStudio has no account, no ads, no analytics, and no tracking. It 
 - **Settings.** Your brushes, colors, language, and the locations of recently opened files are saved on your computer.
 - **Recovery copy.** While you draw, the app keeps a temporary copy of your drawing on your computer so it can be recovered after a crash.
 - **Clipboard.** The app reads or writes images on the clipboard only when you paste, copy, or cut.
+- **Recordings.** When you press Record, the app saves a video of its own canvas or window to a folder on your computer. It never records other apps or the rest of your screen.
+- **Microphone.** The microphone is off by default. It is used only while you are recording and only if you turned it on. The sound goes into the video file on your computer and nowhere else.
+- **Whiteboard.** The last whiteboard is saved on your computer so you can continue it later.
 - **Fonts and pen input.** Installed fonts are used for the text tool, and pen pressure is used while you draw. Pen input is not recorded or sent anywhere.
 
-Settings and recovery copies are stored in the `CanvasStudio` folder inside your Windows app data folder. The Store version may keep them in its own app folder, which Windows removes when you uninstall the app.
+Settings, the whiteboard, and recovery copies are stored in the `CanvasStudio` folder inside your Windows app data folder. The Store version may keep them in its own app folder, which Windows removes when you uninstall the app.
 
 ## Internet use
 
@@ -26,7 +29,7 @@ The Microsoft Store handles downloads and updates of the Store version under Mic
 
 ## Your control
 
-You can delete your drawings, settings, and recovery copies at any time, because they are only on your computer.
+You can delete your drawings, recordings, settings, and recovery copies at any time, because they are only on your computer.
 
 ## Changes and contact
 
@@ -39,5 +42,7 @@ If this policy changes, the new version is published on this page. For questions
 CanvasStudio tidak mengumpulkan data apa pun. Tidak ada akun, iklan, analitik, atau pelacakan. Gambar, file, dan pengaturanmu tidak dikirim ke kami atau ke pihak lain.
 
 Aplikasi hanya membaca file yang kamu buka atau impor, menulis file yang kamu simpan atau ekspor, dan memakai clipboard saat kamu menyalin, memotong, atau menempel. Pengaturan, daftar file terakhir, dan salinan pemulihan disimpan di komputermu sendiri dan bisa kamu hapus kapan saja.
+
+Kalau kamu menekan Rekam, aplikasi menyimpan video kanvas atau jendelanya sendiri ke folder di komputermu, bukan aplikasi lain atau seluruh layar. Mikrofon mati secara bawaan dan hanya dipakai selama merekam kalau kamu menyalakannya. Isi papan tulis terakhir juga disimpan di komputermu.
 
 CanvasStudio bekerja tanpa internet. Tautan kode sumber di jendela **Tentang** hanya terbuka di browser kalau kamu mengekliknya. Pertanyaan bisa dikirim ke halo@lokashaka.id.

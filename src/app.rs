@@ -3,6 +3,8 @@ use crate::brush::{self, Brush, Group, Mix, StrokeGen, SymMode, Symmetry};
 use crate::engine::*;
 use crate::gl::M3;
 use crate::lang::{tf, tl, Lang};
+use crate::papan::{Board, Kit, Side};
+use crate::rekam::{RecOpt, Recorder};
 use crate::{files, pen, pixels, raster, widgets as w};
 use eframe::egui::*;
 use serde::{Deserialize, Serialize};
@@ -11,7 +13,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
-pub enum Tool { Paint(Group), LassoFill, Fill, Gradient, Shape, Text, Select, Wand, Move, Pick, Hand, Rotate, Zoom }
+pub enum Tool { Paint(Group), LassoFill, Fill, Gradient, Shape, Text, Select, Wand, Move, Pick, Hand, Rotate, Zoom, Laser }
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)] pub enum SelKind { Rect, Ellipse, Lasso, Poly }
 
 /// Pengaturan yang disimpan antar sesi.
@@ -20,13 +22,14 @@ pub struct Prefs {
     pub lang: Lang,
     pub brushes: Vec<Brush>, pub cur: HashMap<Group, usize>, pub palette: Vec<[f32; 3]>, pub recent: Vec<PathBuf>, pub gamma: f32, pub mouse_taper: bool, pub finger_draw: bool, pub autosave_min: f32, pub stab_extra: f32, pub main: [f32; 3], pub sub: [f32; 3],
     pub fill_src: Source, pub fill_tol: f32, pub fill_gap: f32, pub fill_expand: f32, pub fill_contig: bool, pub sel_kind: SelKind, pub shape: raster::Shape, pub shape_w: f32, pub shape_line: bool, pub shape_fill: bool, pub shape_round: f32, pub shape_sides: u32, pub grad_radial: bool, pub grad_alpha: bool, pub wand_expand: f32, pub pick_layer: bool, pub nearest: bool, pub new_size: [i32; 3], pub show_nav: bool, pub show_color: bool,
+    pub kit: Kit, pub board_bg: usize, pub board_pattern: u8, pub rec: RecOpt,
 }
-impl Default for Prefs { fn default() -> Self { Prefs { lang: Lang::En, brushes: brush::presets(), cur: Default::default(), palette: ["1a1a1a", "ffffff", "7d7d7d", "f2c9a8", "d99a74", "8a4b38", "e5484d", "f5a524", "f7dd72", "46a758", "2a9d8f", "3b82c4", "4538f5", "9d6bd8", "e86fa5", "5b3a29"].iter().map(|h| parse_hex(h).unwrap()).collect(), recent: vec![], gamma: 1.0, mouse_taper: true, finger_draw: false, autosave_min: 3.0, stab_extra: 0.0, main: [0.1; 3], sub: [1.0; 3], fill_src: Source::All, fill_tol: 0.12, fill_gap: 0.0, fill_expand: 1.0, fill_contig: true, sel_kind: SelKind::Rect, shape: raster::Shape::Line, shape_w: 6.0, shape_line: true, shape_fill: false, shape_round: 0.0, shape_sides: 5, grad_radial: false, grad_alpha: true, wand_expand: 0.0, pick_layer: false, nearest: false, new_size: [2480, 3508, 300], show_nav: true, show_color: true } } }
+impl Default for Prefs { fn default() -> Self { Prefs { lang: Lang::En, brushes: brush::presets(), cur: Default::default(), palette: ["1a1a1a", "ffffff", "7d7d7d", "f2c9a8", "d99a74", "8a4b38", "e5484d", "f5a524", "f7dd72", "46a758", "2a9d8f", "3b82c4", "4538f5", "9d6bd8", "e86fa5", "5b3a29"].iter().map(|h| parse_hex(h).unwrap()).collect(), recent: vec![], gamma: 1.0, mouse_taper: true, finger_draw: false, autosave_min: 3.0, stab_extra: 0.0, main: [0.1; 3], sub: [1.0; 3], fill_src: Source::All, fill_tol: 0.12, fill_gap: 0.0, fill_expand: 1.0, fill_contig: true, sel_kind: SelKind::Rect, shape: raster::Shape::Line, shape_w: 6.0, shape_line: true, shape_fill: false, shape_round: 0.0, shape_sides: 5, grad_radial: false, grad_alpha: true, wand_expand: 0.0, pick_layer: false, nearest: false, new_size: [2480, 3508, 300], show_nav: true, show_color: true, kit: Kit::default(), board_bg: 0, board_pattern: 0, rec: RecOpt::default() } } }
 pub fn parse_hex(s: &str) -> Option<[f32; 3]> { let s = s.trim().trim_start_matches('#'); if s.len() != 6 || !s.is_ascii() { return None; } let v = u32::from_str_radix(s, 16).ok()?; Some([(v >> 16) & 255, (v >> 8) & 255, v & 255].map(|c| c as f32 / 255.0)) }
 pub fn hex(c: [f32; 3]) -> String { let c = w::rgb32(c); format!("{:02X}{:02X}{:02X}", c.r(), c.g(), c.b()) }
 
 pub enum Drag {
-    None, Stroke { gen: StrokeGen, last: f64, mix: bool }, Pan(Pos2), ZoomD(Pos2, f64, [f64; 2]), RotD(f64, f64), Sel(SelKind, Vec<[f32; 2]>, SelOp), LassoFill(Vec<[f32; 2]>), Line([f32; 2], [f32; 2]), Move([f64; 2]), Tf(Grab), Pick, Size(Pos2, f32),
+    None, Stroke { gen: StrokeGen, last: f64, mix: bool }, Pan(Pos2), ZoomD(Pos2, f64, [f64; 2]), RotD(f64, f64), Sel(SelKind, Vec<[f32; 2]>, SelOp), LassoFill(Vec<[f32; 2]>), Line([f32; 2], [f32; 2]), Move([f64; 2]), Tf(Grab), Pick, Size(Pos2, f32), Laser,
 }
 #[derive(Clone, Copy)] pub enum Grab { Move([f64; 2]), Corner(usize), Edge(usize), Rot([f64; 2], f64) }
 pub struct TfUi { pub base: [[f64; 2]; 4], pub q: [[f64; 2]; 4], pub q0: [[f64; 2]; 4] }
@@ -38,6 +41,8 @@ pub struct App {
     pub e: Engine, pub p: Prefs, pub tool: Tool, pub which: u8, pub hsv: [f32; 3], pub hist_colors: Vec<[f32; 3]>, pub sym: Symmetry, pub drag: Drag, pub poly: Vec<[f32; 2]>, pub poly_op: SelOp, pub tf: Option<TfUi>, pub dialogs: Option<Dialog>,
     pub path: Option<PathBuf>, pub name: String, pub title: String, pub toast: Option<(String, Instant)>, pub thumbs: HashMap<(u32, bool), Thumb>, pub nav: Option<Thumb>, pub nav_t: f64, pub previews: HashMap<u64, TextureHandle>, pub view_id: Option<TextureId>, pub ppp: f32, pub canvas: Rect, pub last_pos: Option<[f32; 2]>, pub hover: Option<Pos2>, pub pressure: f32,
     pub panels: bool, pub pen_seen: bool, pub pen_down: bool, pub gesture: bool, pub fonts: std::sync::Arc<std::sync::OnceLock<(fontdb::Database, Vec<String>)>>, pub jobs: files::Jobs, pub allow_close: bool, pub last_auto: Instant, pub auto_rev: usize, pub fitted: bool, pub clip: Option<(Vec<u8>, i32, i32, i32, i32)>, pub pen_ms: u32, pub hex_edit: Option<String>, pub drop_line: Option<(u32, u8)>, pub scroll_to: Option<u32>,
+    /// Terisi selama mode papan tulis. `other` menyimpan sisi yang sedang tidak dipakai: gambar, atau papan tulis.
+    pub board: Option<Board>, pub other: Option<Box<Side>>, pub rec: Option<Recorder>, pub screen: Vec2, pub flip_full: bool,
 }
 
 macro_rules! cmds { ($($id:ident $label:literal $key:literal),* $(,)?) => { #[derive(Clone, Copy, PartialEq, Debug)] pub enum Cmd { $($id),* } pub const CMDS: &[(Cmd, &str, &str)] = &[$((Cmd::$id, $label, $key)),*]; } }
@@ -48,8 +53,8 @@ cmds! {
     AddLayer "Layer baru" "Ctrl+Shift+N", AddFolder "Folder baru" "Ctrl+G", Dup "Duplikat" "Ctrl+J", Del "Hapus layer" "", Merge "Gabung ke bawah" "Ctrl+E", Stamp "Salinan gabungan di atas" "Ctrl+Shift+Alt+E", Flatten "Ratakan semua layer" "", AddMask "Tambah mask" "", ApplyMask "Terapkan mask" "", DelMask "Hapus mask" "", Clip "Clipping ke layer bawah" "Ctrl+Alt+G", LockAlpha "Kunci piksel transparan" "", Raster "Rasterkan teks" "", Up "Naikkan layer" "Ctrl+]", Down "Turunkan layer" "Ctrl+[", SelUp "Pilih layer atas" "Alt+]", SelDown "Pilih layer bawah" "Alt+[",
     All "Pilih semua" "Ctrl+A", Desel "Batalkan seleksi" "Ctrl+D", Invert "Balik seleksi" "Ctrl+Shift+I", Grow "Perluas…" "", Shrink "Persempit…" "", Feather "Haluskan tepi…" "", FromLayer "Seleksi dari isi layer" "",
     FHsl "Rona / saturasi / terang…" "Ctrl+U", FBc "Kecerahan / kontras…" "", FBlur "Blur…" "", FSharp "Pertajam…" "", FInv "Balik warna" "Ctrl+I", FLine "Ekstrak garis dari scan…" "", FPost "Posterisasi…" "",
-    ZoomIn "Perbesar" "Ctrl+=", ZoomOut "Perkecil" "Ctrl+-", Fit "Pas layar" "Ctrl+0", Z100 "Ukuran asli 100%" "Ctrl+1", FlipView "Cermin tampilan" "F", RotL "Putar tampilan kiri" ",", RotR "Putar tampilan kanan" ".", RotReset "Reset putaran" "Shift+R", Grid "Grid" "Ctrl+'", Panels "Sembunyikan panel" "Tab", Keys "Daftar shortcut" "F1", About "Tentang CanvasStudio" "",
-    TPen "Pena" "P", TBrush "Kuas" "B", TAir "Airbrush" "A", TEraser "Penghapus" "E", TBlend "Baur" "J", TDeco "Dekorasi" "D", TFill "Ember" "G", TLassoFill "Isi laso" "L", TGrad "Gradasi" "N", TShape "Bentuk" "U", TText "Teks" "T", TSelect "Seleksi" "M", TWand "Tongkat ajaib" "W", TMove "Pindah" "K", TPick "Pipet" "I", THand "Geser" "H", TRotate "Putar" "R", TZoom "Zoom" "Z",
+    ZoomIn "Perbesar" "Ctrl+=", ZoomOut "Perkecil" "Ctrl+-", Fit "Pas layar" "Ctrl+0", Z100 "Ukuran asli 100%" "Ctrl+1", FlipView "Cermin tampilan" "F", RotL "Putar tampilan kiri" ",", RotR "Putar tampilan kanan" ".", RotReset "Reset putaran" "Shift+R", Grid "Grid" "Ctrl+'", Panels "Sembunyikan panel" "Tab", Papan "Papan tulis" "F2", Penuh "Layar penuh" "F11", Rekam "Rekam video" "F9", Jeda "Jeda rekaman" "Shift+F9", PagePrev "Halaman sebelumnya" "PageUp", PageNext "Halaman berikutnya" "PageDown", Keys "Daftar shortcut" "F1", About "Tentang CanvasStudio" "",
+    TPen "Pena" "P", TBrush "Kuas" "B", TAir "Airbrush" "A", TEraser "Penghapus" "E", TBlend "Baur" "J", TDeco "Dekorasi" "D", TFill "Ember" "G", TLassoFill "Isi laso" "L", TGrad "Gradasi" "N", TShape "Bentuk" "U", TText "Teks" "T", TSelect "Seleksi" "M", TWand "Tongkat ajaib" "W", TMove "Pindah" "K", TPick "Pipet" "I", THand "Geser" "H", TRotate "Putar" "R", TZoom "Zoom" "Z", TLaser "Penunjuk laser" "Q",
     Smaller "Kuas lebih kecil" "[", Bigger "Kuas lebih besar" "]", Swap "Tukar warna" "X", Transp "Warna transparan" "C",
 }
 pub fn label(c: Cmd) -> (&'static str, &'static str) { let x = CMDS.iter().find(|x| x.0 == c).unwrap(); (x.1, x.2) }
@@ -67,7 +72,7 @@ impl App {
         if let Ok(h) = raw_window_handle::HasWindowHandle::window_handle(cc) { if let raw_window_handle::RawWindowHandle::Win32(h) = h.as_raw() { pen::install(h.hwnd.get()); } }
         let mut p: Prefs = files::load_prefs(); if p.brushes.is_empty() { p.brushes = brush::presets(); } let n = p.brushes.len(); p.cur.retain(|_, i| *i < n);
         let e = Engine::new(gl, 2000, 2000)?; let fonts = std::sync::Arc::new(std::sync::OnceLock::new()); { let f = fonts.clone(); std::thread::spawn(move || { let mut db = fontdb::Database::new(); db.load_system_fonts(); let n = raster::families(&db); let _ = f.set((db, n)); }); }
-        let mut a = App { hsv: w::rgb2hsv(p.main, 0.0), e, p, tool: Tool::Paint(Group::Pen), which: 0, hist_colors: vec![], sym: Symmetry { mode: SymMode::Off, n: 6, cx: 1000.0, cy: 1000.0 }, drag: Drag::None, poly: vec![], poly_op: SelOp::Replace, tf: None, dialogs: None, path: None, name: tl("Tanpa judul").into(), title: String::new(), toast: None, thumbs: Default::default(), nav: None, nav_t: 0.0, previews: Default::default(), view_id: None, ppp: 1.0, canvas: Rect::NOTHING, last_pos: None, hover: None, pressure: 1.0, panels: true, pen_seen: false, pen_down: false, gesture: false, fonts, jobs: Default::default(), allow_close: false, last_auto: Instant::now(), auto_rev: 0, fitted: false, clip: None, pen_ms: 0, hex_edit: None, drop_line: None, scroll_to: None };
+        let mut a = App { hsv: w::rgb2hsv(p.main, 0.0), e, p, tool: Tool::Paint(Group::Pen), which: 0, hist_colors: vec![], sym: Symmetry { mode: SymMode::Off, n: 6, cx: 1000.0, cy: 1000.0 }, drag: Drag::None, poly: vec![], poly_op: SelOp::Replace, tf: None, dialogs: None, path: None, name: tl("Tanpa judul").into(), title: String::new(), toast: None, thumbs: Default::default(), nav: None, nav_t: 0.0, previews: Default::default(), view_id: None, ppp: 1.0, canvas: Rect::NOTHING, last_pos: None, hover: None, pressure: 1.0, panels: true, pen_seen: false, pen_down: false, gesture: false, fonts, jobs: Default::default(), allow_close: false, last_auto: Instant::now(), auto_rev: 0, fitted: false, clip: None, pen_ms: 0, hex_edit: None, drop_line: None, scroll_to: None, board: None, other: None, rec: None, screen: vec2(16.0, 9.0), flip_full: false };
         a.e.glx.restore(); if files::autosave_path().exists() { a.dialogs = Some(Dialog::Recover); } else if let Some(f) = std::env::args().nth(1).filter(|s| !s.starts_with("--")) { a.open_path(f.into()); } Ok(a)
     }
     pub fn say(&mut self, s: impl Into<String>) { self.toast = Some((s.into(), Instant::now())); }
@@ -77,22 +82,22 @@ impl App {
     pub fn group(&self) -> Option<Group> { if let Tool::Paint(g) = self.tool { Some(g) } else { None } }
     pub fn brush_idx(&self, g: Group) -> usize { self.p.cur.get(&g).copied().filter(|&i| self.p.brushes.get(i).is_some_and(|b| b.group == g)).or_else(|| self.p.brushes.iter().position(|b| b.group == g)).unwrap_or(0) }
     pub fn brush(&self) -> &Brush { &self.p.brushes[self.brush_idx(self.group().unwrap_or(Group::Pen))] }
-    pub fn set_tool(&mut self, t: Tool) { if self.tf.is_some() { self.finish_tf(true); } self.poly.clear(); self.tool = t; self.last_pos = None; }
+    pub fn set_tool(&mut self, t: Tool) { if self.tf.is_some() { self.finish_tf(true); } self.poly.clear(); self.tool = t; self.last_pos = None; if self.board.is_some() { self.which = (t == Tool::Paint(Group::Paint)) as u8; } }
     pub fn vsize(&self) -> (f64, f64) { ((self.canvas.width() * self.ppp).round() as f64, (self.canvas.height() * self.ppp).round() as f64) }
     pub fn mat(&self) -> M3 { let (a, b) = self.vsize(); self.e.doc_to_view(a, b) }
     pub fn to_doc(&self, p: Pos2) -> [f64; 2] { let q = (p - self.canvas.min) * self.ppp; self.mat().inv().ap([q.x as f64, q.y as f64]) }
     pub fn to_screen(&self, d: [f64; 2]) -> Pos2 { let q = self.mat().ap(d); self.canvas.min + vec2(q[0] as f32, q[1] as f32) / self.ppp }
-    pub fn fit(&mut self) { let (a, b) = self.vsize(); let v = &mut self.e.view; v.cx = self.e.doc.w as f64 / 2.0; v.cy = self.e.doc.h as f64 / 2.0; v.rot = 0.0; v.zoom = ((a - 48.0) / self.e.doc.w as f64).min((b - 48.0) / self.e.doc.h as f64).clamp(0.02, 32.0); self.e.need_view = true; }
+    pub fn fit(&mut self) { let (a, b) = self.vsize(); let v = &mut self.e.view; if self.board.is_some() { v.zoom = 0.0; return self.board_view(); } v.cx = self.e.doc.w as f64 / 2.0; v.cy = self.e.doc.h as f64 / 2.0; v.rot = 0.0; v.zoom = ((a - 48.0) / self.e.doc.w as f64).min((b - 48.0) / self.e.doc.h as f64).clamp(0.02, 32.0); self.e.need_view = true; }
     pub fn zoom_at(&mut self, p: Pos2, k: f64) { let d = self.to_doc(p); self.e.view.zoom = (self.e.view.zoom * k).clamp(0.02, 64.0); self.keep(d, p); }
     fn keep(&mut self, d: [f64; 2], p: Pos2) { let n = self.to_doc(p); self.e.view.cx += d[0] - n[0]; self.e.view.cy += d[1] - n[1]; self.e.need_view = true; }
     fn rotate_view(&mut self, a: f64) { let c = self.canvas.center(); let d = self.to_doc(c); self.e.view.rot = (self.e.view.rot + a).rem_euclid(std::f64::consts::TAU); self.keep(d, c); }
     pub fn after_open(&mut self) { self.thumbs.clear(); self.nav = None; self.tf = None; self.drag = Drag::None; self.poly.clear(); self.sym.cx = self.e.doc.w as f32 / 2.0; self.sym.cy = self.e.doc.h as f32 / 2.0; self.auto_rev = self.e.edits; self.fit(); }
-    pub fn guard(&mut self, n: Next) { if self.e.changed { self.dialogs = Some(Dialog::Unsaved(n)); } else { self.proceed(n); } }
+    pub fn guard(&mut self, n: Next) { if self.board.is_some() { self.board_toggle(); } if self.e.changed { self.dialogs = Some(Dialog::Unsaved(n)); } else { self.proceed(n); } }
     pub fn proceed(&mut self, n: Next) { match n { Next::Quit => self.allow_close = true, Next::New => self.dialogs = Some(Dialog::New), Next::Open(Some(p)) => self.open_path(p), Next::Open(None) => self.open_dialog() } }
 
     // ================= Perintah =================
     pub fn run(&mut self, c: Cmd) {
-        use Cmd::*; if self.e.stroking() { return; } let mid = matches!(self.dialogs, Some(Dialog::Filter { .. })); if mid { return; }
+        use Cmd::*; if self.e.stroking() { return; } let mid = matches!(self.dialogs, Some(Dialog::Filter { .. })); if mid || self.board.is_some() && self.board_run(c) { return; }
         if self.tf.is_some() { match c { Undo => return self.finish_tf(false), ZoomIn | ZoomOut | Fit | Z100 | FlipView | RotL | RotR | RotReset | Panels | Grid => {} _ => self.finish_tf(true) } }
         let (w0, h0) = (self.e.doc.w, self.e.doc.h); let (wf, hf) = (w0 as f64, h0 as f64); let act = self.e.doc.active; let col = self.color(); let ok = |s: &mut Self| match s.e.why_not() { Some(m) => { s.say(m); false } None => true };
         match c {
@@ -109,7 +114,7 @@ impl App {
             All => self.e.select_all(), Desel => self.e.deselect(), Invert => self.e.invert_sel(), Grow | Shrink | Feather => if self.e.doc.sel.is_some() { self.dialogs = Some(Dialog::SelNum { what: match c { Grow => 0, Shrink => 1, _ => 2 }, px: 5.0 }) } else { self.say(tl("Buat seleksi dulu.")) }, FromLayer => self.e.sel_from_layer(),
             FHsl | FBc | FBlur | FSharp | FInv | FLine | FPost => { if !ok(self) || !self.e.begin_filter() { return; } let (k, p) = match c { FHsl => (0, [0.; 4]), FBc => (1, [0.; 4]), FBlur => (2, [6., 0., 0., 0.]), FSharp => (3, [2., 1., 0., 0.]), FInv => (4, [0.; 4]), FLine => (5, [0.85, 0.35, 0., 0.]), _ => (6, [4., 0., 0., 0.]) }; self.e.update_filter(k, p); if k == 4 { self.e.end_filter(true, "Balik warna"); } else { self.dialogs = Some(Dialog::Filter { kind: k, p }); } }
             ZoomIn => self.zoom_at(self.canvas.center(), 1.25), ZoomOut => self.zoom_at(self.canvas.center(), 0.8), Fit => self.fit(), Z100 => { let c = self.canvas.center(); let k = 1.0 / self.e.view.zoom; self.zoom_at(c, k); } FlipView => { let c = self.canvas.center(); let d = self.to_doc(c); self.e.view.flip ^= true; self.keep(d, c); } RotL => self.rotate_view(-15f64.to_radians()), RotR => self.rotate_view(15f64.to_radians()), RotReset => { let r = self.e.view.rot; self.rotate_view(-r); }
-            Grid => { self.e.grid = if self.e.grid > 0.0 { 0.0 } else { 100.0 }; self.e.need_view = true; } Panels => self.panels ^= true, Keys => self.dialogs = Some(Dialog::Keys), About => self.dialogs = Some(Dialog::About),
+            Grid => { self.e.grid = if self.e.grid > 0.0 { 0.0 } else { 100.0 }; self.e.need_view = true; } Panels => self.panels ^= true, Papan => self.board_toggle(), Penuh => self.flip_full = true, Rekam => self.rec_toggle(), Jeda => if let Some(r) = &self.rec { r.clock.pause(!r.clock.paused()); }, PagePrev | PageNext | TLaser => {} Keys => self.dialogs = Some(Dialog::Keys), About => self.dialogs = Some(Dialog::About),
             Smaller | Bigger => { let k = if c == Bigger { 1.15 } else { 1.0 / 1.15 }; if self.tool == Tool::Shape { self.p.shape_w = (self.p.shape_w * k).clamp(1.0, 200.0); } else if let Some(g) = self.group() { let i = self.brush_idx(g); let b = &mut self.p.brushes[i]; let n = (b.size * k).clamp(0.7, 1000.0); b.size = if n < 10.0 { (n * 10.0).round() / 10.0 } else { n.round() }; if (b.size - n / k).abs() < 0.05 { b.size += if c == Bigger { 0.2 } else { -0.2 }; } } }
             Swap => { std::mem::swap(&mut self.p.main, &mut self.p.sub); self.hsv = w::rgb2hsv(self.color(), self.hsv[0]); } Transp => self.which = if self.which == 2 { 0 } else { 2 },
             t => if let Some(x) = TOOLS.iter().find(|x| x.2 == t) { self.set_tool(x.0) },
@@ -146,6 +151,7 @@ impl App {
 
     // ================= Input kanvas =================
     pub fn keys(&mut self, ctx: &Context) {
+        if self.dialogs.is_none() && !ctx.text_edit_focused() && ctx.input(|i| i.key_pressed(Key::Tab)) { ctx.memory_mut(|m| { m.move_focus(FocusDirection::None); if let Some(f) = m.focused() { m.surrender_focus(f); } }); } // Tab milik kita: jangan pindahkan fokus ke tombol, nanti shortcut lain mati
         if ctx.egui_wants_keyboard_input() || self.dialogs.is_some() { return; }
         let (esc, enter, arrows, m) = ctx.input(|i| (i.key_pressed(Key::Escape), i.key_pressed(Key::Enter), [Key::ArrowLeft, Key::ArrowRight, Key::ArrowUp, Key::ArrowDown].map(|k| i.key_pressed(k)), i.modifiers));
         if esc { if self.e.stroking() { self.e.cancel_stroke(); self.drag = Drag::None; } else if self.tf.is_some() { self.finish_tf(false); } else if !self.poly.is_empty() { self.poly.clear(); } else if !matches!(self.drag, Drag::None) { self.drag = Drag::None; } }
@@ -186,10 +192,10 @@ impl App {
         if self.tf.is_some() { if ev.btn == PointerButton::Primary { let g = self.grab_at(ev.pos); let t = self.tf.as_mut().unwrap(); t.q0 = t.q; self.drag = Drag::Tf(g); } return; }
         if paint && m.command && m.alt { self.drag = Drag::Size(ev.pos, self.brush().size); return; }
         if ev.btn != PointerButton::Primary || self.tool == Tool::Pick || (m.alt && !matches!(self.tool, Tool::Select | Tool::Wand)) { self.drag = Drag::Pick; self.pick_at(d); return; }
-        let op = match (m.shift, m.alt) { (true, true) => SelOp::And, (true, _) => SelOp::Add, (_, true) => SelOp::Sub, _ => SelOp::Replace }; let writes = !matches!(self.tool, Tool::Select | Tool::Wand | Tool::Move | Tool::Text); if writes { if let Some(msg) = self.e.why_not() { return self.say(msg); } }
+        let op = match (m.shift, m.alt) { (true, true) => SelOp::And, (true, _) => SelOp::Add, (_, true) => SelOp::Sub, _ => SelOp::Replace }; let writes = !matches!(self.tool, Tool::Select | Tool::Wand | Tool::Move | Tool::Text | Tool::Laser); if writes { if let Some(msg) = self.e.why_not() { return self.say(msg); } }
         match self.tool {
             Tool::Paint(g) => self.start_stroke(if ev.eraser { Group::Eraser } else { g }, f, ev, m.shift),
-            Tool::LassoFill => self.drag = Drag::LassoFill(vec![f]), Tool::Gradient | Tool::Shape => self.drag = Drag::Line(f, f),
+            Tool::LassoFill => self.drag = Drag::LassoFill(vec![f]), Tool::Gradient | Tool::Shape => self.drag = Drag::Line(f, f), Tool::Laser => { self.drag = Drag::Laser; self.trail(f, true); }
             Tool::Fill => { let p = &self.p; let o = pixels::Flood { tol: p.fill_tol, gap: p.fill_gap, expand: p.fill_expand, contiguous: p.fill_contig }; if let Some(mk) = self.e.flood(d[0], d[1], p.fill_src, o) { let c = self.color(); self.e.apply_mask_color(&mk, c, self.which == 2, 1.0, "Ember"); self.used_color(); } }
             Tool::Wand => { let p = &self.p; let o = pixels::Flood { tol: p.fill_tol, gap: p.fill_gap, expand: p.wand_expand, contiguous: p.fill_contig }; if let Some(mk) = self.e.flood(d[0], d[1], p.fill_src, o) { self.e.select(Some(mk), op, "Tongkat ajaib"); } }
             Tool::Select => if self.p.sel_kind == SelKind::Poly { if self.poly.is_empty() { self.poly_op = op; } let near = self.poly.first().is_some_and(|a| self.to_screen([a[0] as f64, a[1] as f64]).distance(ev.pos) < 9.0); if near && self.poly.len() > 2 { self.close_poly(); } else { self.poly.push(f); } } else { self.drag = Drag::Sel(self.p.sel_kind, vec![f, f], op); },
@@ -200,7 +206,7 @@ impl App {
     }
     fn start_stroke(&mut self, g: Group, f: [f32; 2], ev: Ev, line: bool) {
         let mut b = self.p.brushes[self.brush_idx(g)].clone(); let erase = g == Group::Eraser || self.which == 2 && b.mix == Mix::None || self.which == 2 && b.mix == Mix::Paint; if erase { b.mix = Mix::None; b.color_jitter = 0.0; }
-        let t = self.e.target().unwrap(); let l = self.e.active().unwrap(); let lock = l.lock_alpha && !(l.edit_mask && l.mask.is_some()); let mut taper = (b.taper_in * b.size * 8.0, b.taper_out * b.size * 8.0); if !ev.pen && self.p.mouse_taper && b.p_size && !line && g != Group::Eraser { taper = (taper.0.max(b.size * 2.5), taper.1.max(b.size * 4.0)); }
+        let t = self.e.target().unwrap(); let l = self.e.active().unwrap(); let lock = l.lock_alpha && !(l.edit_mask && l.mask.is_some()); let mut taper = (b.taper_in * b.size * 8.0, b.taper_out * b.size * 8.0); if !ev.pen && self.p.mouse_taper && self.board.is_none() && b.p_size && !line && g != Group::Eraser { taper = (taper.0.max(b.size * 2.5), taper.1.max(b.size * 4.0)); }
         b.stab = (b.stab + self.p.stab_extra).min(1.0); let p = self.curve(ev.p); let color = self.color(); let opacity = b.opacity; let mix = b.mix != Mix::None;
         let mut gen = if let (true, Some(a)) = (line, self.last_pos) { let mut g = StrokeGen::new(&b, color, self.sym, (0.0, 0.0), a[0], a[1], p); g.line_to(f[0], f[1], p); g } else { StrokeGen::new(&b, color, self.sym, taper, f[0], f[1], p) };
         self.e.begin_stroke(StrokeOpt { tex: t, erase, lock, opacity, brush: b }); let d = gen.take(); self.e.add_dabs(&d); self.drag = Drag::Stroke { gen, last: 0.0, mix }; if !erase { self.used_color(); }
@@ -215,9 +221,9 @@ impl App {
             Drag::ZoomD(s, z, at) => { self.e.view.zoom = (*z * ((ev.pos.x - s.x) as f64 * 0.008).exp()).clamp(0.02, 64.0); let (at, s) = (*at, *s); self.keep(at, s); }
             Drag::RotD(a0, r0) => { let c = self.canvas.center(); let a = ((ev.pos.y - c.y) as f64).atan2((ev.pos.x - c.x) as f64); let dd = self.to_doc(c); let mut r = *r0 + (a - *a0) * if self.e.view.flip { -1.0 } else { 1.0 }; if m.shift { let s = 15f64.to_radians(); r = (r / s).round() * s; } self.e.view.rot = r; self.keep(dd, c); }
             Drag::Sel(SelKind::Lasso, v, _) | Drag::LassoFill(v) => v.push(f), Drag::Sel(_, v, op) => { let a = v[0]; v[1] = if m.shift && *op == SelOp::Replace { square(a, f) } else { f }; }
-            Drag::Line(a, b) => *b = if m.shift { if self.tool == Tool::Shape && self.p.shape != raster::Shape::Line { square(*a, f) } else { snap(*a, f) } } else { f },
+            Drag::Line(a, b) => *b = if m.shift { if self.tool == Tool::Shape && !self.p.shape.open() { square(*a, f) } else { snap(*a, f) } } else { f },
             Drag::Move(s) => { let (mut dx, mut dy) = ((d[0] - s[0]).round(), (d[1] - s[1]).round()); if m.shift { if dx.abs() > dy.abs() { dy = 0.0 } else { dx = 0.0 } } self.e.update_transform(M3::t(dx, dy), true); }
-            Drag::Tf(g) => self.drag_tf(*g, ev.pos, m), Drag::Pick => self.pick_at(d), Drag::Size(s, z) => { let i = self.brush_idx(self.group().unwrap_or(Group::Pen)); self.p.brushes[i].size = (*z * ((ev.pos.x - s.x) * 0.01).exp()).clamp(0.7, 1000.0).round().max(1.0); } Drag::None => {}
+            Drag::Tf(g) => self.drag_tf(*g, ev.pos, m), Drag::Pick => self.pick_at(d), Drag::Size(s, z) => { let i = self.brush_idx(self.group().unwrap_or(Group::Pen)); self.p.brushes[i].size = (*z * ((ev.pos.x - s.x) * 0.01).exp()).clamp(0.7, 1000.0).round().max(1.0); } Drag::Laser => self.trail(f, false), Drag::None => {}
         } self.drag = drag;
     }
     fn up(&mut self, ev: Ev, m: Modifiers) {
@@ -230,7 +236,7 @@ impl App {
             Drag::LassoFill(v) => if v.len() > 2 { if let Some(p) = raster::polygon(&v, true) { self.e.apply_mask_color(&raster::fill(&p, dw, dh, true), col, er, 1.0, "Isi laso"); self.used_color(); } },
             Drag::Line(a, b) => { if (a[0] - b[0]).hypot(a[1] - b[1]) < 1.0 { return; }
                 if self.tool == Tool::Gradient { let c0 = [col[0], col[1], col[2], 1.0]; let o = if self.which == 1 { self.p.main } else { self.p.sub }; let c1 = if self.p.grad_alpha { [col[0], col[1], col[2], 0.0] } else { [o[0], o[1], o[2], 1.0] }; let g = raster::gradient(dw, dh, a, b, c0, c1, self.p.grad_radial); self.e.apply_rgba(&g, er, "Gradasi"); }
-                else if let Some(p) = raster::shape(self.p.shape, a, b, self.p.shape_round, self.p.shape_sides) { let line = self.p.shape_line || self.p.shape == raster::Shape::Line; let fill = self.p.shape_fill && self.p.shape != raster::Shape::Line; if fill { let mut k = raster::fill(&p, dw, dh, true); let c = if line { self.p.sub } else { col }; if line && !er { self.e.apply_mask_color(&k, c, false, 1.0, "Isi bentuk"); } else { if line { for (a, b) in k.iter_mut().zip(raster::stroke(&p, self.p.shape_w, dw, dh)) { *a = (*a).max(b); } } return self.e.apply_mask_color(&k, c, er, 1.0, "Bentuk"); } } if line || !fill { self.e.apply_mask_color(&raster::stroke(&p, self.p.shape_w, dw, dh), col, er, 1.0, "Bentuk"); } } self.used_color(); }
+                else if let Some(p) = raster::shape(self.p.shape, a, b, if self.p.shape == raster::Shape::Arrow { self.p.shape_w } else { self.p.shape_round }, self.p.shape_sides) { let line = self.p.shape_line || self.p.shape.open(); let fill = self.p.shape_fill && !self.p.shape.open(); if fill { let mut k = raster::fill(&p, dw, dh, true); let c = if line { self.p.sub } else { col }; if line && !er { self.e.apply_mask_color(&k, c, false, 1.0, "Isi bentuk"); } else { if line { for (a, b) in k.iter_mut().zip(raster::stroke(&p, self.p.shape_w, dw, dh)) { *a = (*a).max(b); } } return self.e.apply_mask_color(&k, c, er, 1.0, "Bentuk"); } } if line || !fill { self.e.apply_mask_color(&raster::stroke(&p, self.p.shape_w, dw, dh), col, er, 1.0, "Bentuk"); } } self.used_color(); }
             Drag::Move(_) => self.e.end_transform(true, "Pindah"), Drag::Pick => self.used_color(), _ => {}
         }
     }
@@ -239,7 +245,7 @@ impl App {
     pub fn commit_text(&mut self, t: TextInfo, id: Option<u32>) -> bool {
         let Some((db, _)) = self.fonts.get() else { self.say(tl("Font masih dimuat, coba lagi sebentar.")); return false }; let (dw, dh) = (self.e.doc.w, self.e.doc.h); let Some(m) = raster::text(db, &t, dw, dh) else { self.say(tl("Teks masih kosong.")); return false }; let c = w::rgb32(t.color);
         let px: Vec<u8> = m.iter().flat_map(|&a| { let k = |v: u8| ((v as u32 * a as u32 + 127) / 255) as u8; [k(c.r()), k(c.g()), k(c.b()), a] }).collect(); let name: String = t.text.lines().next().unwrap_or(tl("Teks")).chars().take(24).collect();
-        match id { Some(id) => { let tex = self.e.layer_tex(); self.e.glx.write(&tex, &px, tex.full()); self.e.set(id, "Ubah teks", None, |l| { l.tex = Some(tex); l.name = name; l.text = Some(t); }); } None => self.e.add_image(&name, &px, dw, dh, 0, 0, Some(t)) } true
+        match id { Some(id) => { let tex = self.e.layer_tex(); self.e.glx.write(&tex, &px, tex.full()); self.e.set(id, "Ubah teks", None, |l| { l.tex = Some(tex); l.name = name; l.text = Some(t); }); } None => self.on_page("Teks", |a| a.e.add_image(&name, &px, dw, dh, 0, 0, Some(t))) } true
     }
 }
 fn center(q: &[[f64; 2]; 4]) -> [f64; 2] { [q.iter().map(|p| p[0]).sum::<f64>() / 4.0, q.iter().map(|p| p[1]).sum::<f64>() / 4.0] }

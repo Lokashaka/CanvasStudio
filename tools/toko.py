@@ -42,7 +42,7 @@ MANIFES = f"""<?xml version="1.0" encoding="utf-8"?>
       </Extensions>
     </Application>
   </Applications>
-  <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
+  <Capabilities><rescap:Capability Name="runFullTrust" /><DeviceCapability Name="microphone" /></Capabilities>
 </Package>
 """
 

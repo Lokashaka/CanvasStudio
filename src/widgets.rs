@@ -39,6 +39,9 @@ fn icon_path(n: &str) -> &'static str {
         "trash" => "M5 7 L19 7 M10 7 L10 4 L14 4 L14 7 M7 7 L8 20 L16 20 L17 7 M10.5 10.5 L10.5 16.5 M13.5 10.5 L13.5 16.5", "copy" => "M8 8 L20 8 L20 20 L8 20 Z M16 8 L16 4 L4 4 L4 16 L8 16", "merge" => "M12 4 L12 15 M8 11 L12 15 L16 11 M5 20 L19 20", "mask" => "M4 5 L20 5 L20 19 L4 19 Z O 12 12 4",
         "lock" => "M6 11 L18 11 L18 20 L6 20 Z M8.5 11 L8.5 8 C8.5 3 15.5 3 15.5 8 L15.5 11", "alpha" => "M4 4 L20 4 L20 20 L4 20 Z M12 4 L12 20 M4 12 L20 12 M4 8 L12 8 M8 4 L8 12 M12 16 L20 16 M16 12 L16 20", "clip" => "M7 4 L7 14 L17 14 M13.5 10.5 L17 14 L13.5 17.5 M4 20 L20 20", "ref" => "M12 3 L12 9 M7 9 L17 9 L16 15 L8 15 Z M12 15 L12 21", "draft" => "M4 18 C7 8 9 8 10 13 C11 18 13 17 14 12 C15 8 17 9 20 13",
         "tint" => "M12 4 L12 20 C7.5 20 4 16.5 4 12 C4 7.5 7.5 4 12 4 Z O 12 12 8", "undo" => "M9 5 L4 10 L9 15 M4 10 L14 10 C21 10 21 19 14 19 L10 19", "redo" => "M15 5 L20 10 L15 15 M20 10 L10 10 C3 10 3 19 10 19 L14 19", "swap" => "M5 9 L5 5 L9 5 M5 5 L19 19 M19 15 L19 19 L15 19", "flip" => "M12 3 L12 21 M9 7 L3 18 L9 18 Z M15 7 L21 18 L15 18 Z", "fit" => "M4 9 L4 4 L9 4 M15 4 L20 4 L20 9 M20 15 L20 20 L15 20 M9 20 L4 20 L4 15",
+        "marker" => "M8 15 L15 4 L20 7 L13 18 Z M8 15 L7 19 L10 20 L13 18 M4 21 L20 21", "arrow" => "M5 19 L19 5 M10 5 L19 5 L19 14", "laser" => "M3 20 C8 19.5 10.5 17 12.5 12.5 O 15.5 8.5 4.8 O 15.5 8.5 1.4",
+        "board" => "M3 5 L21 5 L21 16 L3 16 Z M12 16 L12 20 M8 21 L12 17.5 L16 21 M7 12 C9 7 11 7 12 10 C13 12 15 12 17 9", "mic" => "M9 6 C9 2.5 15 2.5 15 6 L15 11 C15 14.5 9 14.5 9 11 Z M6 11 C6 18 18 18 18 11 M12 16.5 L12 20.5 M9 20.5 L15 20.5", "micoff" => "M9 6 C9 2.5 15 2.5 15 6 L15 11 C15 14.5 9 14.5 9 11 Z M6 11 C6 18 18 18 18 11 M12 16.5 L12 20.5 M4 4 L20 20",
+        "pause" => "M9 6 L9 18 M15 6 L15 18", "play" => "M8 5 L18 12 L8 19 Z", "full" => "M14 4 L20 4 L20 10 M20 4 L14 10 M10 20 L4 20 L4 14 M4 20 L10 14", "close" => "M6 6 L18 18 M18 6 L6 18", "save" => "M12 4 L12 15 M7.5 10.5 L12 15 L16.5 10.5 M4 16 L4 20 L20 20 L20 16", "left" => "M14 7 L9 12 L14 17", "gear" => "M4 7 L20 7 M4 12 L20 12 M4 17 L20 17 O 9 7 2 O 15 12 2 O 8 17 2",
         "down" => "M7 10 L12 15 L17 10", "right" => "M10 7 L15 12 L10 17", "reset" => "M5 12 C5 8 8 5 12 5 C16 5 19 8 19 12 C19 16 16 19 12 19 C9.5 19 7.5 18 6 16 M5 7 L5 12 L10 12", _ => "O 12 12 6",
     }
 }
@@ -71,6 +74,8 @@ pub fn bar(ui: &mut Ui, label: &str, v: &mut f32, lo: f32, hi: f32, log: bool, f
 }
 pub fn pct(v: f32) -> String { format!("{:.0}%", v * 100.0) }
 
+/// Tombol pemilih warna. Warna di aplikasi ini sRGB, sedangkan versi f32 bawaan egui menganggapnya linear.
+pub fn color_btn(ui: &mut Ui, c: &mut [f32; 3]) -> Response { let q = rgb32(*c); let mut v = [q.r(), q.g(), q.b()]; let r = ui.color_edit_button_srgb(&mut v); if r.changed() { *c = v.map(|x| x as f32 / 255.0); } r }
 pub fn rgb32(c: [f32; 3]) -> Color32 { let f = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8; Color32::from_rgb(f(c[0]), f(c[1]), f(c[2])) }
 pub fn hsv2rgb([h, s, v]: [f32; 3]) -> [f32; 3] { [5.0, 3.0, 1.0].map(|n| { let k = (n + h * 6.0) % 6.0; v - v * s * k.min(4.0 - k).clamp(0.0, 1.0) }) }
 pub fn rgb2hsv(c: [f32; 3], keep_h: f32) -> [f32; 3] { let v = c[0].max(c[1]).max(c[2]); let d = v - c[0].min(c[1]).min(c[2]); if d < 1e-5 { return [keep_h, 0.0, v]; } let h = if v == c[0] { ((c[1] - c[2]) / d).rem_euclid(6.0) } else if v == c[1] { (c[2] - c[0]) / d + 2.0 } else { (c[0] - c[1]) / d + 4.0 }; [h / 6.0, d / v, v] }
