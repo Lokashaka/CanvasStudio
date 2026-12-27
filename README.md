@@ -69,6 +69,10 @@ The second command opens the app window and tries it automatically with a simula
 
 Text in the code is written in Indonesian through `tl("…")` or `tf("… {0}", &[&value])`. The English version lives in `src/lang.rs`. `cargo test` fails if any text has no translation.
 
+## Support the project
+
+CanvasStudio is free. If it is useful to you, you can support its development through [GitHub Sponsors](https://github.com/sponsors/HaqiKuy470).
+
 ## License
 
 The CanvasStudio source is available under [MIT + Commons Clause](LICENSE).

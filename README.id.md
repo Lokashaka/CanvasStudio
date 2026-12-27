@@ -66,6 +66,10 @@ cargo run --features selftest
 
 Perintah kedua membuka jendela aplikasi dan mencobanya otomatis dengan mouse dan pen simulasi selama sekitar 35 detik. Jangan gerakkan mouse selama uji berjalan. Tangkapan layarnya masuk ke `target\uji`. Untuk memisahkannya dari pengaturanmu sendiri, isi variabel `CANVASSTUDIO_DATA` dengan folder kosong.
 
+## Dukung proyek ini
+
+CanvasStudio gratis. Kalau bermanfaat buatmu, kamu bisa mendukung pengembangannya lewat [GitHub Sponsors](https://github.com/sponsors/HaqiKuy470).
+
 ## Lisensi
 
 Kode CanvasStudio terbuka dengan lisensi [MIT + Commons Clause](LICENSE).
