@@ -88,7 +88,10 @@ Text in the code is written in Indonesian through `tl("…")` or `tf("… {0}", 
 
 ## Support the project
 
-CanvasStudio is free. If it is useful to you, you can support its development through [GitHub Sponsors](https://github.com/sponsors/HaqiKuy470).
+CanvasStudio is free. If it is useful to you, you can support its development:
+
+- [GitHub Sponsors](https://github.com/sponsors/HaqiKuy470): monthly or one-time, from anywhere.
+- [Trakteer](https://trakteer.id/Lokashaka/tip) or [Saweria](https://saweria.co/Lokashaka): one-time tips from Indonesia.
 
 ## License
 

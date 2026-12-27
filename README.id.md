@@ -87,7 +87,10 @@ Perintah kedua membuka jendela aplikasi dan mencobanya otomatis dengan mouse dan
 
 ## Dukung proyek ini
 
-CanvasStudio gratis. Kalau bermanfaat buatmu, kamu bisa mendukung pengembangannya lewat [GitHub Sponsors](https://github.com/sponsors/HaqiKuy470).
+CanvasStudio gratis. Kalau bermanfaat buatmu, kamu bisa mendukung pengembangannya lewat:
+
+- [Trakteer](https://trakteer.id/Lokashaka/tip) atau [Saweria](https://saweria.co/Lokashaka): sekali bayar, dari Indonesia.
+- [GitHub Sponsors](https://github.com/sponsors/HaqiKuy470): bulanan atau sekali bayar, dari mana saja.
 
 ## Lisensi
 
