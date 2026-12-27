@@ -87,6 +87,8 @@ Perintah kedua membuka jendela aplikasi dan mencobanya otomatis dengan mouse dan
 
 ## Dukung proyek ini
 
+<a href="https://trakteer.id/Lokashaka/tip"><img src="assets/readme/support-id.webp" alt="Traktir kucingnya kopi: dukung CanvasStudio lewat Trakteer"></a>
+
 CanvasStudio gratis. Kalau bermanfaat buatmu, kamu bisa mendukung pengembangannya lewat:
 
 - [Trakteer](https://trakteer.id/Lokashaka/tip) atau [Saweria](https://saweria.co/Lokashaka): sekali bayar, dari Indonesia.

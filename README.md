@@ -88,6 +88,8 @@ Text in the code is written in Indonesian through `tl("…")` or `tf("… {0}", 
 
 ## Support the project
 
+<a href="https://github.com/sponsors/HaqiKuy470"><img src="assets/readme/support-en.webp" alt="Buy the cat a coffee: support CanvasStudio on GitHub Sponsors"></a>
+
 CanvasStudio is free. If it is useful to you, you can support its development:
 
 - [GitHub Sponsors](https://github.com/sponsors/HaqiKuy470): monthly or one-time, from anywhere.
