@@ -6,11 +6,19 @@
 
 A digital drawing app for Windows, written in Rust with OpenGL. One `.exe` file, with no Electron or webview.
 
+<img src="assets/readme/draw-en.webp" alt="CanvasStudio with a moonlit landscape painting: brushes on the left, color wheel, navigator, and layers on the right">
+
 ## Download
 
 The installer and the portable version for Windows 10 and 11 (64-bit) are on the [releases page](https://github.com/Lokashaka/CanvasStudio/releases). The app is not digitally signed yet, so Windows SmartScreen may show a warning the first time you open it.
 
 ## Features
+
+<p>
+  <a href="assets/readme/brushes-en.webp"><img src="assets/readme/brushes-en.webp" width="32%" alt="Sample strokes from the CanvasStudio brushes"></a>
+  <a href="assets/readme/symmetry-en.webp"><img src="assets/readme/symmetry-en.webp" width="32%" alt="Drawing a mandala with twelve-way symmetry"></a>
+  <a href="assets/readme/mood-en.webp"><img src="assets/readme/mood-en.webp" width="32%" alt="Changing the mood of a painting with the hue, saturation, and lightness filter"></a>
+</p>
 
 - **Brushes**: 26 presets (pens, pencils, paint, airbrushes, erasers, color blending, decoration) with a stabilizer, pen pressure, tapered ends, paper texture, and scatter. You can change and duplicate all of them.
 - **Layers**: folders, masks, clipping, transparency lock, 24 blend modes, reference layers, draft layers, line color, and screentone.

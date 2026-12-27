@@ -6,11 +6,19 @@
 
 Aplikasi gambar digital untuk Windows, ditulis dengan Rust dan OpenGL. Satu file `.exe`, tanpa Electron atau webview.
 
+<img src="assets/readme/draw-id.webp" alt="CanvasStudio dengan lukisan malam terang bulan: kuas di kiri, roda warna, navigator, dan layer di kanan">
+
 ## Unduh
 
 Installer dan versi portabel untuk Windows 10 dan 11 (64-bit) ada di [halaman rilis](https://github.com/Lokashaka/CanvasStudio/releases). Aplikasinya belum ditandatangani secara digital, jadi Windows SmartScreen bisa menampilkan peringatan saat pertama dibuka.
 
 ## Fitur
+
+<p>
+  <a href="assets/readme/brushes-id.webp"><img src="assets/readme/brushes-id.webp" width="32%" alt="Contoh goresan kuas CanvasStudio"></a>
+  <a href="assets/readme/symmetry-id.webp"><img src="assets/readme/symmetry-id.webp" width="32%" alt="Menggambar mandala dengan simetri dua belas arah"></a>
+  <a href="assets/readme/mood-id.webp"><img src="assets/readme/mood-id.webp" width="32%" alt="Mengubah suasana lukisan dengan filter rona, saturasi, dan kecerahan"></a>
+</p>
 
 - **Kuas**: 26 preset (pena, pensil, cat, airbrush, penghapus, baur warna, dekorasi) dengan stabilizer, tekanan pen, ujung meruncing, tekstur kertas, dan sebaran. Semua bisa diubah dan diduplikat.
 - **Layer**: folder, mask, clipping, kunci transparansi, 24 mode campur, layer acuan, layer sketsa, warna garis, screentone.
