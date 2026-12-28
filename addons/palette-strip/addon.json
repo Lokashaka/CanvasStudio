@@ -1,7 +1,7 @@
 {
   "id": "palette-strip",
   "name": { "en": "Palette strip", "id": "Pita palet" },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Lokashaka",
   "description": {
     "en": "Picks the main colors of your picture and paints them as swatches on a new layer.",

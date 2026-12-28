@@ -160,7 +160,9 @@ On the whiteboard every page is one layer, so commands that add, change, or remo
 
 Zip the files so that `addon.json` is at the top or inside one folder, and rename the file to `.csaddon`. Other people install it with **Install from file…** or by dropping it on the window. Only `.json`, `.rhai`, `.md`, `.txt`, and `.png` files are installed, up to 16 MB.
 
-To have your add-on listed here, open a pull request that adds a folder to `addons/`. Everything in this repository is under the [CanvasStudio license](../LICENSE).
+To put it in the gallery, send it at [canvasstudio.art/submit](https://canvasstudio.art/submit). You sign in with GitHub, and the review happens in a public issue in this repository.
+
+To have your add-on listed in this repository, open a pull request that adds a folder to `addons/`. Everything in this repository is under the [CanvasStudio license](../LICENSE).
 
 ## Connecting your own program
 

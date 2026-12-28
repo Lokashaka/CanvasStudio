@@ -160,6 +160,8 @@ Di papan tulis setiap halaman adalah satu layer, jadi perintah untuk menambah, m
 
 Jadikan file-filenya satu zip dengan `addon.json` di bagian teratas atau di dalam satu folder, lalu ganti akhiran namanya menjadi `.csaddon`. Orang lain memasangnya lewat **Pasang dari file…** atau dengan menyeretnya ke jendela aplikasi. Yang dipasang hanya file `.json`, `.rhai`, `.md`, `.txt`, dan `.png`, paling besar 16 MB.
 
+Supaya tampil di galeri, kirim lewat [canvasstudio.art/id/submit](https://canvasstudio.art/id/submit). Kamu masuk dengan GitHub, dan pemeriksaannya berlangsung di issue publik di repo ini.
+
 Supaya add-on milikmu masuk ke repo ini, buka pull request yang menambah satu folder di `addons/`. Semua isi repo ini memakai [lisensi CanvasStudio](../LICENSE).
 
 ## Menyambungkan programmu sendiri

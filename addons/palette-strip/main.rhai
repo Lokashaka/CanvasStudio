@@ -14,12 +14,15 @@ fn strip(input) {
     if !c.whiteboard {
         add_layer(#{ name: if c.language == "id" { "Palet" } else { "Palette" } });
     }
-    for color in colors {
-        rect(#{ x: x, y: y, w: size, h: size, radius: size * 0.18, fill: color });
-        if input.codes {
-            let ty = if input.place == "top" { y + size + gap * 0.4 } else { y - gap * 1.4 };
-            text(#{ text: color, x: x, y: ty, size: size * 0.2, color: color });
+    let step = size + gap;
+    for i in 0..colors.len() {
+        rect(#{ x: x + i * step, y: y, w: size, h: size, radius: size * 0.18, fill: colors[i] });
+    }
+    if input.codes {
+        // Text goes on its own layers, so it comes after every swatch.
+        let ty = if input.place == "top" { y + size + gap * 0.4 } else { y - gap * 1.4 };
+        for i in 0..colors.len() {
+            text(#{ text: colors[i], x: x + i * step, y: ty, size: size * 0.2, color: colors[i] });
         }
-        x += size + gap;
     }
 }
