@@ -174,7 +174,7 @@ Open the named pipe `\\.\pipe\CanvasStudio-<Windows user name>` and send one JSO
 
 ```
 > {"hello": "My program"}
-< {"ok": true, "app": "CanvasStudio", "version": "1.4.0", "api": 1}
+< {"ok": true, "app": "CanvasStudio", "version": "1.4.1", "api": 1}
 > {"id": 1, "call": "rect", "args": {"x": 10, "y": 10, "w": 200, "h": 80, "fill": "#ffcc00"}}
 < {"id": 1, "result": null}
 > {"id": 2, "call": "pixel", "args": {"x": 20, "y": 20}}
