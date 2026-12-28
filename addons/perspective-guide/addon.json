@@ -1,0 +1,31 @@
+{
+  "id": "perspective-guide",
+  "name": { "en": "Perspective guide", "id": "Panduan perspektif" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Draws a perspective grid with one, two, or three vanishing points on a draft layer.",
+    "id": "Menggambar kisi perspektif dengan satu, dua, atau tiga titik hilang di layer draf."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "grid",
+      "name": { "en": "Perspective grid", "id": "Kisi perspektif" },
+      "about": { "en": "Draw on another layer, then hide or delete this one.", "id": "Menggambarlah di layer lain, lalu sembunyikan atau hapus layer ini." },
+      "inputs": [
+        { "key": "points", "label": { "en": "Vanishing points", "id": "Titik hilang" }, "type": "choice", "default": "two", "options": [
+          { "value": "one", "label": { "en": "One: rooms and roads", "id": "Satu: ruangan dan jalan" } },
+          { "value": "two", "label": { "en": "Two: corners of buildings", "id": "Dua: sudut bangunan" } },
+          { "value": "up", "label": { "en": "Three, looking up", "id": "Tiga, melihat ke atas" } },
+          { "value": "down", "label": { "en": "Three, looking down", "id": "Tiga, melihat ke bawah" } }
+        ] },
+        { "key": "horizon", "label": { "en": "Horizon height (%)", "id": "Tinggi horizon (%)" }, "type": "number", "min": 5, "max": 95, "default": 50 },
+        { "key": "shift", "label": { "en": "Left or right (%)", "id": "Geser kiri atau kanan (%)" }, "type": "number", "min": -50, "max": 50, "default": 0 },
+        { "key": "lines", "label": { "en": "Lines from each point", "id": "Garis dari tiap titik" }, "type": "number", "min": 8, "max": 120, "default": 48 },
+        { "key": "width", "label": { "en": "Line width", "id": "Tebal garis" }, "type": "number", "min": 1, "max": 12, "default": 2 },
+        { "key": "colors", "label": { "en": "A color for each point", "id": "Warna berbeda tiap titik" }, "type": "check", "default": true }
+      ]
+    }
+  ]
+}

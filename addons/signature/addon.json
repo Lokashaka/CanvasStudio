@@ -1,0 +1,46 @@
+{
+  "id": "signature",
+  "name": { "en": "Signature and watermark", "id": "Tanda tangan dan tanda air" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Signs your picture in a corner, or repeats your name across it before you share it.",
+    "id": "Menandatangani gambarmu di sudut, atau mengulang namamu di seluruh gambar sebelum kamu bagikan."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "sign",
+      "name": { "en": "Signature", "id": "Tanda tangan" },
+      "inputs": [
+        { "key": "words", "label": { "en": "Your name", "id": "Namamu" }, "type": "text", "default": "CanvasStudio" },
+        { "key": "look", "label": { "en": "Letters", "id": "Huruf" }, "type": "choice", "default": "hand", "options": [
+          { "value": "hand", "label": { "en": "Handwriting", "id": "Tulisan tangan" } },
+          { "value": "plain", "label": { "en": "Plain", "id": "Polos" } },
+          { "value": "book", "label": { "en": "Bookish", "id": "Gaya buku" } }
+        ] },
+        { "key": "place", "label": { "en": "Corner", "id": "Sudut" }, "type": "choice", "default": "br", "options": [
+          { "value": "br", "label": { "en": "Bottom right", "id": "Kanan bawah" } },
+          { "value": "bl", "label": { "en": "Bottom left", "id": "Kiri bawah" } },
+          { "value": "tr", "label": { "en": "Top right", "id": "Kanan atas" } },
+          { "value": "tl", "label": { "en": "Top left", "id": "Kiri atas" } }
+        ] },
+        { "key": "size", "label": { "en": "Size (%)", "id": "Ukuran (%)" }, "type": "number", "min": 1, "max": 20, "default": 5 },
+        { "key": "year", "label": { "en": "Year (empty for none)", "id": "Tahun (kosongkan bila tidak perlu)" }, "type": "text", "default": "" },
+        { "key": "auto", "label": { "en": "Pick black or white by the background", "id": "Pilih hitam atau putih menurut latarnya" }, "type": "check", "default": true },
+        { "key": "color", "label": { "en": "Color, if not picked for you", "id": "Warna, bila tidak dipilihkan" }, "type": "color", "default": "#111111" }
+      ]
+    },
+    {
+      "id": "watermark",
+      "name": { "en": "Watermark", "id": "Tanda air" },
+      "inputs": [
+        { "key": "words", "label": { "en": "Words", "id": "Kata-kata" }, "type": "text", "default": "CanvasStudio" },
+        { "key": "size", "label": { "en": "Size (%)", "id": "Ukuran (%)" }, "type": "number", "min": 1, "max": 20, "default": 5 },
+        { "key": "strength", "label": { "en": "Strength (%)", "id": "Kekuatan (%)" }, "type": "number", "min": 5, "max": 100, "default": 25 },
+        { "key": "angle", "label": { "en": "Angle", "id": "Kemiringan" }, "type": "number", "min": -90, "max": 90, "default": -30 },
+        { "key": "color", "label": { "en": "Color", "id": "Warna" }, "type": "color", "default": "#FFFFFF" }
+      ]
+    }
+  ]
+}

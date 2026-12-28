@@ -11,7 +11,9 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 #[path = "peraga.rs"] mod peraga;
+#[path = "panduan.rs"] mod panduan;
 #[path = "uji_addon.rs"] mod uji_addon;
+#[path = "uji_galeri.rs"] mod uji_galeri;
 type Step = Box<dyn FnOnce(&mut App, &mut Vec<Event>)>;
 struct St { q: std::collections::VecDeque<(String, Step)>, ok: usize, bad: Vec<String>, wait: u32, t0: std::time::Instant, ms: Vec<f32>, last: Option<std::time::Instant>, meas: bool }
 thread_local! { static S: RefCell<Option<St>> = const { RefCell::new(None) }; static R: RefCell<Vec<(bool, String)>> = const { RefCell::new(vec![]) }; static PARK: RefCell<Vec<Vec<u8>>> = const { RefCell::new(vec![]) }; }
@@ -89,6 +91,7 @@ fn script() -> std::collections::VecDeque<(String, Step)> {
     b.go("", |a| a.dialogs = Some(Dialog::New)); b.shot("5-kanvas-baru"); b.go("", |a| a.dialogs = Some(Dialog::Prefs)); b.shot("6-pengaturan"); b.go("", |a| { a.dialogs = Some(Dialog::About); SEEN.with(|s| s.borrow_mut().clear()); SCAN.with(|s| s.set(true)); }); b.shot("11-tentang");
     b.ev("tautan", |_, e| { SCAN.with(|s| s.set(false)); let p = SEEN.with(|s| s.borrow().iter().rev().find(|x| x.0 == lang::tl("Kode sumber dan lisensi")).map(|x| x.1)); ck(p.is_some(), "tautan kode sumber tampil"); if let Some(p) = p { e.push(Event::PointerMoved(p)); e.push(btn(p, true, Modifiers::NONE)); e.push(btn(p, false, Modifiers::NONE)); } }); b.idle(3); b.go("tautan", |_| ck(files::WEB.with(|w| *w.borrow() == env!("CARGO_PKG_REPOSITORY")), "klik tautan membuka halaman kode sumber")); b.go("", |a| { let t = TextInfo { text: "Halo".into(), font: "Arial".into(), size: 90., bold: true, italic: false, align: 0, spacing: 1.2, color: [0.; 3], x: 40., y: 40. }; a.dialogs = Some(Dialog::Text { t, id: None, filter: String::new() }); }); b.shot("9-teks"); b.go("", |a| { a.dialogs = None; a.run(Cmd::FHsl); }); b.shot("7-filter"); b.go("", |a| { a.e.end_filter(false, ""); a.dialogs = None; });
     // CANVASSTUDIO_ADDON=1: hanya uji add-on. CANVASSTUDIO_SAMBUNG=1: tetap terbuka untuk uji server MCP dari luar.
+    if let Some(p) = std::env::var_os("CANVASSTUDIO_GALERI") { b.0.clear(); b.idle(8); uji_galeri::script(&mut b, p.into()); return b.0; }
     if std::env::var_os("CANVASSTUDIO_SAMBUNG").is_some() { b.0.clear(); b.idle(8); uji_addon::hold(&mut b); return b.0; } if std::env::var_os("CANVASSTUDIO_ADDON").is_some() { b.0.clear(); b.idle(8); uji_addon::script(&mut b); return b.0; }
     let only = std::env::var_os("CANVASSTUDIO_PAPAN").is_some(); if only { b.0.clear(); b.idle(8); b.go("", |a| a.dialogs = None); } // hanya bagian ini, untuk coba cepat
     // Papan tulis: gambar yang sedang dikerjakan harus utuh setelah bolak-balik.
@@ -141,10 +144,10 @@ fn script() -> std::collections::VecDeque<(String, Step)> {
 }
 thread_local! { static IDLE: std::cell::Cell<Option<(std::time::Instant, u32)>> = const { std::cell::Cell::new(None) }; static REAL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; static WAIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; static MEAS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 
-thread_local! { static SCAN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; static SEEN: RefCell<Vec<(String, Pos2)>> = const { RefCell::new(vec![]) }; }
+thread_local! { static SCAN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; static SEEN: RefCell<Vec<(String, Pos2)>> = const { RefCell::new(vec![]) }; static KOTAK: RefCell<Vec<(String, Rect)>> = const { RefCell::new(vec![]) }; }
 /// Kumpulkan semua teks yang digambar pada frame ini.
 pub fn texts(ctx: &Context) {
-    if !SCAN.with(|s| s.get()) { return; } fn walk(s: &Shape, v: &mut Vec<(String, Pos2)>) { match s { Shape::Text(t) => { let q = (t.galley.job.text.clone(), t.pos + t.galley.size() / 2.0); if !v.contains(&q) { v.push(q); } } Shape::Vec(x) => x.iter().for_each(|s| walk(s, v)), _ => {} } }
+    if !SCAN.with(|s| s.get()) { return; } fn walk(s: &Shape, v: &mut Vec<(String, Pos2)>) { match s { Shape::Text(t) => { KOTAK.with(|k| k.borrow_mut().push((t.galley.job.text.clone(), Rect::from_min_size(t.pos, t.galley.size())))); let q = (t.galley.job.text.clone(), t.pos + t.galley.size() / 2.0); if !v.contains(&q) { v.push(q); } } Shape::Vec(x) => x.iter().for_each(|s| walk(s, v)), _ => {} } }
     let ids: Vec<LayerId> = ctx.memory(|m| m.layer_ids().collect()); SEEN.with(|v| ctx.graphics(|g| for id in ids.into_iter().chain([LayerId::background()]) { if let Some(l) = g.get(id) { for c in l.all_entries() { walk(&c.shape, &mut v.borrow_mut()); } } }));
 }
 
@@ -152,7 +155,7 @@ pub fn hook(a: &mut App, ctx: &Context, raw: &mut RawInput) {
     let toko = std::env::var_os("CANVASSTUDIO_PERAGA").is_some(); if toko && S.with(|s| s.borrow().is_none()) { let k = 1.0 / ctx.pixels_per_point(); for c in [ViewportCommand::Decorations(false), ViewportCommand::OuterPosition(pos2(0.0, 0.0)), ViewportCommand::InnerSize(vec2(1920.0, 1080.0) * k)] { ctx.send_viewport_cmd(c); } }
     if toko { ctx.set_zoom_factor(ZOOM.with(|z| z.get())); }
     if !REAL.with(|r| r.get()) { raw.events.clear(); } if let Some((t, n)) = IDLE.with(|i| i.get()) { let e = t.elapsed().as_secs_f32(); if e < 2.0 { IDLE.with(|i| i.set(Some((t, n + 1)))); if n == 0 { let c = ctx.clone(); std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(2100)); c.request_repaint(); }); } return; } IDLE.with(|i| i.set(None)); println!("    frame selama 2 dtk diam: {n}"); ck(n < 30, format!("aplikasi diam tidak menggambar terus ({n} frame)")); } raw.focused = true; ctx.request_repaint(); let _ = std::fs::create_dir_all(dir());
-    S.with(|s| { let mut s = s.borrow_mut(); let s = s.get_or_insert_with(|| St { q: if toko { peraga::script() } else { script() }, ok: 0, bad: vec![], wait: 0, t0: std::time::Instant::now(), ms: vec![], last: None, meas: false });
+    S.with(|s| { let mut s = s.borrow_mut(); let s = s.get_or_insert_with(|| St { q: if let Some(p) = std::env::var_os("CANVASSTUDIO_PANDUAN") { panduan::script(p.into()) } else if toko { peraga::script() } else { script() }, ok: 0, bad: vec![], wait: 0, t0: std::time::Instant::now(), ms: vec![], last: None, meas: false });
         let now = std::time::Instant::now(); if MEAS.with(|m| m.get()) { if let Some(l) = s.last { if s.meas { s.ms.push((now - l).as_secs_f32() * 1000.0); } } s.meas = true; } s.last = Some(now); if let Some(n) = SHOT.with(|x| x.borrow_mut().take()) { ctx.send_viewport_cmd(ViewportCommand::Screenshot(ScreenshotCallback::new(move |im| { let v: Vec<u8> = im.pixels().iter().flat_map(|c| c.to_array()).collect(); image::RgbaImage::from_raw(im.resolution()[0] as u32, im.resolution()[1] as u32, v).unwrap().save(dir().join(format!("{n}.png"))).unwrap(); }))); }
         if WAIT.with(|w| w.get()) { s.wait += 1; a.poll_jobs(); let rec = a.rec.as_ref().is_some_and(|r| r.ending || r.clock.now().is_none()); let luar = uji_addon::LUAR.load(std::sync::atomic::Ordering::SeqCst); if std::env::var_os("CANVASSTUDIO_SAMBUNG").is_some() { uji_addon::auto(a); } if a.jobs.running == 0 && !rec && a.addon.run.is_none() && luar == 0 || s.wait > if luar > 0 { 60_000 } else { 1500 } { WAIT.with(|w| w.set(false)); s.wait = 0; } else { return; } }
         if let Some((n, f)) = s.q.pop_front() { if std::env::var_os("CANVASSTUDIO_LOG").is_some() && !n.is_empty() { eprintln!("{:6.1} dtk  sisa {:4}  {n}", s.t0.elapsed().as_secs_f32(), s.q.len()); } let mut ev = vec![]; f(a, &mut ev); let md = ev.iter().find_map(|e| if let Event::Key { modifiers, .. } = e { Some(*modifiers) } else { None }).unwrap_or_default(); raw.events.push(Event::ModifiersChanged(md)); raw.events.extend(ev); R.with(|r| for (c, m) in r.borrow_mut().drain(..) { if c { s.ok += 1; } else { s.bad.push(format!("[{n}] {m}")); } }); }

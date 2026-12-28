@@ -1,0 +1,33 @@
+{
+  "id": "paper-grid",
+  "name": { "en": "Grid paper", "id": "Kertas kisi" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Makes graph, dotted, isometric, hexagon, lined, or music paper in any size.",
+    "id": "Membuat kertas kotak, titik, isometrik, segi enam, bergaris, atau not balok dalam ukuran apa pun."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "paper",
+      "name": { "en": "Grid paper", "id": "Kertas kisi" },
+      "inputs": [
+        { "key": "kind", "label": { "en": "Pattern", "id": "Pola" }, "type": "choice", "default": "square", "options": [
+          { "value": "square", "label": { "en": "Squares", "id": "Kotak" } },
+          { "value": "dots", "label": { "en": "Dots", "id": "Titik" } },
+          { "value": "iso", "label": { "en": "Isometric", "id": "Isometrik" } },
+          { "value": "hex", "label": { "en": "Hexagons", "id": "Segi enam" } },
+          { "value": "lines", "label": { "en": "Lines", "id": "Garis tulis" } },
+          { "value": "music", "label": { "en": "Music staves", "id": "Not balok" } }
+        ] },
+        { "key": "cells", "label": { "en": "Cells across the page", "id": "Jumlah kotak ke samping" }, "type": "number", "min": 4, "max": 120, "default": 32 },
+        { "key": "major", "label": { "en": "Bold line every (0 for none)", "id": "Garis tebal tiap (0 untuk tanpa)" }, "type": "number", "min": 0, "max": 12, "default": 4 },
+        { "key": "width", "label": { "en": "Line width", "id": "Tebal garis" }, "type": "number", "min": 1, "max": 12, "default": 2 },
+        { "key": "color", "label": { "en": "Line color", "id": "Warna garis" }, "type": "color", "default": "#8FB3E8" },
+        { "key": "back", "label": { "en": "Paint the paper too", "id": "Warnai kertasnya juga" }, "type": "check", "default": false },
+        { "key": "paper", "label": { "en": "Paper color", "id": "Warna kertas" }, "type": "color", "default": "#FFFDF5" }
+      ]
+    }
+  ]
+}

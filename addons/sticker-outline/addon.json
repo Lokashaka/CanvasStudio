@@ -1,0 +1,25 @@
+{
+  "id": "sticker-outline",
+  "name": { "en": "Sticker outline", "id": "Garis stiker" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Turns the drawing on the active layer into a sticker: an outline all around it, with an optional soft shadow.",
+    "id": "Mengubah gambar di layer aktif menjadi stiker: garis tepi di sekelilingnya, dengan bayangan lembut bila mau."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "sticker",
+      "name": { "en": "Sticker outline", "id": "Garis stiker" },
+      "about": { "en": "Works on a layer with empty space around the drawing.", "id": "Cocok untuk layer yang punya ruang kosong di sekitar gambarnya." },
+      "inputs": [
+        { "key": "width", "label": { "en": "Outline", "id": "Tebal garis" }, "type": "number", "min": 1, "max": 150, "default": 16 },
+        { "key": "color", "label": { "en": "Color", "id": "Warna" }, "type": "color", "default": "#FFFFFF" },
+        { "key": "second", "label": { "en": "Thin line around it", "id": "Garis tipis di luarnya" }, "type": "check", "default": false },
+        { "key": "edge", "label": { "en": "Thin line color", "id": "Warna garis tipis" }, "type": "color", "default": "#222222" },
+        { "key": "shadow", "label": { "en": "Shadow", "id": "Bayangan" }, "type": "check", "default": true }
+      ]
+    }
+  ]
+}

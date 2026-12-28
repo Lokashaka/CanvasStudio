@@ -1,0 +1,36 @@
+{
+  "id": "screentone",
+  "name": { "en": "Screentone", "id": "Raster manga" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Manga shading made of dots, lines, or crossed lines, even or fading out. Select an area first to shade only that part.",
+    "id": "Bayangan manga dari titik, garis, atau garis silang, rata atau memudar. Seleksi dulu satu area untuk mengarsir bagian itu saja."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "tone",
+      "name": { "en": "Screentone", "id": "Raster manga" },
+      "about": { "en": "With a selection, only that area is shaded.", "id": "Bila ada seleksi, hanya area itu yang diarsir." },
+      "inputs": [
+        { "key": "kind", "label": { "en": "Pattern", "id": "Pola" }, "type": "choice", "default": "dots", "options": [
+          { "value": "dots", "label": { "en": "Dots", "id": "Titik" } },
+          { "value": "lines", "label": { "en": "Lines", "id": "Garis" } },
+          { "value": "cross", "label": { "en": "Crossed lines", "id": "Garis silang" } }
+        ] },
+        { "key": "fine", "label": { "en": "Rows across the page", "id": "Jumlah baris di halaman" }, "type": "number", "min": 10, "max": 160, "default": 70 },
+        { "key": "dark", "label": { "en": "Darkness (%)", "id": "Kegelapan (%)" }, "type": "number", "min": 5, "max": 90, "default": 45 },
+        { "key": "fade", "label": { "en": "Fade out", "id": "Memudar" }, "type": "choice", "default": "down", "options": [
+          { "value": "none", "label": { "en": "No, even", "id": "Tidak, rata" } },
+          { "value": "down", "label": { "en": "Downward", "id": "Ke bawah" } },
+          { "value": "up", "label": { "en": "Upward", "id": "Ke atas" } },
+          { "value": "right", "label": { "en": "To the right", "id": "Ke kanan" } },
+          { "value": "left", "label": { "en": "To the left", "id": "Ke kiri" } },
+          { "value": "center", "label": { "en": "Toward the center", "id": "Ke tengah" } }
+        ] },
+        { "key": "color", "label": { "en": "Color", "id": "Warna" }, "type": "color", "default": "#000000" }
+      ]
+    }
+  ]
+}

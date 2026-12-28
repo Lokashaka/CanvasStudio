@@ -1,0 +1,31 @@
+{
+  "id": "weather",
+  "name": { "en": "Weather", "id": "Cuaca" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Fills the air with rain, snow, petals, autumn leaves, or fireflies, small far away and large up close.",
+    "id": "Mengisi udara dengan hujan, salju, kelopak bunga, daun gugur, atau kunang-kunang, kecil di kejauhan dan besar di dekat."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "weather",
+      "name": { "en": "Weather", "id": "Cuaca" },
+      "about": { "en": "Every run is different. Undo and run it again for another one.", "id": "Hasilnya selalu berbeda. Urungkan lalu jalankan lagi untuk yang lain." },
+      "inputs": [
+        { "key": "kind", "label": { "en": "Weather", "id": "Cuaca" }, "type": "choice", "default": "petals", "options": [
+          { "value": "rain", "label": { "en": "Rain", "id": "Hujan" } },
+          { "value": "snow", "label": { "en": "Snow", "id": "Salju" } },
+          { "value": "petals", "label": { "en": "Petals", "id": "Kelopak bunga" } },
+          { "value": "leaves", "label": { "en": "Autumn leaves", "id": "Daun gugur" } },
+          { "value": "fireflies", "label": { "en": "Fireflies", "id": "Kunang-kunang" } }
+        ] },
+        { "key": "amount", "label": { "en": "Amount", "id": "Jumlah" }, "type": "number", "min": 5, "max": 1500, "default": 150 },
+        { "key": "size", "label": { "en": "Size (%)", "id": "Ukuran (%)" }, "type": "number", "min": 20, "max": 300, "default": 100 },
+        { "key": "wind", "label": { "en": "Wind, left or right", "id": "Angin ke kiri atau kanan" }, "type": "number", "min": -60, "max": 60, "default": 15 },
+        { "key": "clear", "label": { "en": "Keep the middle clear", "id": "Biarkan bagian tengah lega" }, "type": "check", "default": false }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "composition-guide",
+  "name": { "en": "Composition guide", "id": "Panduan komposisi" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Puts the rule of thirds, a golden spiral, or other layout lines over your picture on a draft layer.",
+    "id": "Memasang aturan sepertiga, spiral emas, atau garis tata letak lain di atas gambarmu di layer draf."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "guide",
+      "name": { "en": "Composition lines", "id": "Garis komposisi" },
+      "about": { "en": "With a selection, the lines fit inside it.", "id": "Bila ada seleksi, garisnya mengikuti kotak seleksi." },
+      "inputs": [
+        { "key": "kind", "label": { "en": "Lines", "id": "Garis" }, "type": "choice", "default": "thirds", "options": [
+          { "value": "thirds", "label": { "en": "Rule of thirds", "id": "Aturan sepertiga" } },
+          { "value": "golden", "label": { "en": "Golden ratio", "id": "Rasio emas" } },
+          { "value": "spiral", "label": { "en": "Golden spiral", "id": "Spiral emas" } },
+          { "value": "diagonal", "label": { "en": "Diagonals", "id": "Diagonal" } },
+          { "value": "triangle", "label": { "en": "Golden triangles", "id": "Segitiga emas" } },
+          { "value": "center", "label": { "en": "Center cross", "id": "Silang tengah" } }
+        ] },
+        { "key": "fliph", "label": { "en": "Flip left and right", "id": "Balik kiri dan kanan" }, "type": "check", "default": false },
+        { "key": "flipv", "label": { "en": "Flip up and down", "id": "Balik atas dan bawah" }, "type": "check", "default": false },
+        { "key": "width", "label": { "en": "Line width", "id": "Tebal garis" }, "type": "number", "min": 1, "max": 20, "default": 4 },
+        { "key": "color", "label": { "en": "Color", "id": "Warna" }, "type": "color", "default": "#FF3B6B" }
+      ]
+    }
+  ]
+}

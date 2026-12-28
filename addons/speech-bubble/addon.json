@@ -1,0 +1,40 @@
+{
+  "id": "speech-bubble",
+  "name": { "en": "Speech bubbles", "id": "Balon dialog" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Type the words and get a comic bubble that fits around them. The words stay editable.",
+    "id": "Ketik kata-katanya, lalu balon komik yang pas akan mengelilinginya. Teksnya tetap bisa diedit."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "bubble",
+      "name": { "en": "Speech bubble", "id": "Balon dialog" },
+      "about": { "en": "With a selection, the bubble goes to its center.", "id": "Bila ada seleksi, balonnya diletakkan di tengahnya." },
+      "inputs": [
+        { "key": "words", "label": { "en": "Words", "id": "Kata-kata" }, "type": "text", "default": "Wow!" },
+        { "key": "kind", "label": { "en": "Bubble", "id": "Balon" }, "type": "choice", "default": "talk", "options": [
+          { "value": "talk", "label": { "en": "Talking", "id": "Bicara" } },
+          { "value": "shout", "label": { "en": "Shouting", "id": "Berteriak" } },
+          { "value": "think", "label": { "en": "Thinking", "id": "Berpikir" } },
+          { "value": "whisper", "label": { "en": "Whispering", "id": "Berbisik" } },
+          { "value": "box", "label": { "en": "Narration box", "id": "Kotak narasi" } }
+        ] },
+        { "key": "tail", "label": { "en": "Tail", "id": "Ekor" }, "type": "choice", "default": "left", "options": [
+          { "value": "left", "label": { "en": "Down left", "id": "Kiri bawah" } },
+          { "value": "right", "label": { "en": "Down right", "id": "Kanan bawah" } },
+          { "value": "upleft", "label": { "en": "Up left", "id": "Kiri atas" } },
+          { "value": "upright", "label": { "en": "Up right", "id": "Kanan atas" } },
+          { "value": "none", "label": { "en": "None", "id": "Tanpa ekor" } }
+        ] },
+        { "key": "size", "label": { "en": "Text size (%)", "id": "Ukuran teks (%)" }, "type": "number", "min": 1, "max": 20, "default": 8 },
+        { "key": "bold", "label": { "en": "Bold text", "id": "Teks tebal" }, "type": "check", "default": true },
+        { "key": "width", "label": { "en": "Outline", "id": "Tebal garis" }, "type": "number", "min": 1, "max": 30, "default": 6 },
+        { "key": "fill", "label": { "en": "Bubble color", "id": "Warna balon" }, "type": "color", "default": "#FFFFFF" },
+        { "key": "ink", "label": { "en": "Line and text color", "id": "Warna garis dan teks" }, "type": "color", "default": "#111111" }
+      ]
+    }
+  ]
+}

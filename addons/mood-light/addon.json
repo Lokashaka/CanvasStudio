@@ -1,0 +1,29 @@
+{
+  "id": "mood-light",
+  "name": { "en": "Mood light", "id": "Suasana cahaya" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Changes the mood of the whole picture with color layers on top: golden hour, cold morning, moonlight, faded film, or black and white.",
+    "id": "Mengubah suasana seluruh gambar dengan layer warna di atasnya: sore keemasan, pagi dingin, cahaya bulan, film pudar, atau hitam putih."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "mood",
+      "name": { "en": "Mood light", "id": "Suasana cahaya" },
+      "about": { "en": "Your own layers do not change. Hide or delete the new folder to go back.", "id": "Layer milikmu tidak berubah. Sembunyikan atau hapus folder barunya untuk kembali." },
+      "inputs": [
+        { "key": "kind", "label": { "en": "Mood", "id": "Suasana" }, "type": "choice", "default": "gold", "options": [
+          { "value": "gold", "label": { "en": "Golden hour", "id": "Sore keemasan" } },
+          { "value": "cold", "label": { "en": "Cold morning", "id": "Pagi dingin" } },
+          { "value": "moon", "label": { "en": "Moonlight", "id": "Cahaya bulan" } },
+          { "value": "film", "label": { "en": "Faded film", "id": "Film pudar" } },
+          { "value": "noir", "label": { "en": "Black and white", "id": "Hitam putih" } }
+        ] },
+        { "key": "strength", "label": { "en": "Strength (%)", "id": "Kekuatan (%)" }, "type": "number", "min": 5, "max": 100, "default": 70 },
+        { "key": "edges", "label": { "en": "Dark edges (%)", "id": "Tepi gelap (%)" }, "type": "number", "min": 0, "max": 100, "default": 35 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "sky-scene",
+  "name": { "en": "Sky and hills", "id": "Langit dan bukit" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Paints a background to start from: a sky at any time of day, with clouds, stars, and misty hills on their own layers.",
+    "id": "Melukis latar untuk memulai: langit di berbagai waktu, dengan awan, bintang, dan bukit berkabut di layer masing-masing."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "sky",
+      "name": { "en": "Sky and hills", "id": "Langit dan bukit" },
+      "about": { "en": "Every run is different. Undo and run it again for another one.", "id": "Hasilnya selalu berbeda. Urungkan lalu jalankan lagi untuk yang lain." },
+      "inputs": [
+        { "key": "time", "label": { "en": "Time of day", "id": "Waktu" }, "type": "choice", "default": "sunset", "options": [
+          { "value": "morning", "label": { "en": "Morning", "id": "Pagi" } },
+          { "value": "day", "label": { "en": "Midday", "id": "Siang" } },
+          { "value": "sunset", "label": { "en": "Sunset", "id": "Senja" } },
+          { "value": "night", "label": { "en": "Night", "id": "Malam" } }
+        ] },
+        { "key": "hills", "label": { "en": "Rows of hills", "id": "Deret bukit" }, "type": "number", "min": 0, "max": 8, "default": 4 },
+        { "key": "peaks", "label": { "en": "Hill height (%)", "id": "Tinggi bukit (%)" }, "type": "number", "min": 10, "max": 100, "default": 45 },
+        { "key": "clouds", "label": { "en": "Clouds", "id": "Awan" }, "type": "number", "min": 0, "max": 20, "default": 5 },
+        { "key": "sun", "label": { "en": "Sun or moon", "id": "Matahari atau bulan" }, "type": "check", "default": true },
+        { "key": "behind", "label": { "en": "Put it behind my drawing", "id": "Letakkan di belakang gambarku" }, "type": "check", "default": false }
+      ]
+    }
+  ]
+}

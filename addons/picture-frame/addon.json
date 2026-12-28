@@ -1,0 +1,29 @@
+{
+  "id": "picture-frame",
+  "name": { "en": "Picture frame", "id": "Bingkai gambar" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Frames your picture as a print, an instant photo, a film strip, or with rounded corners.",
+    "id": "Membingkai gambarmu seperti cetakan, foto instan, pita film, atau dengan sudut membulat."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "frame",
+      "name": { "en": "Picture frame", "id": "Bingkai gambar" },
+      "inputs": [
+        { "key": "kind", "label": { "en": "Frame", "id": "Bingkai" }, "type": "choice", "default": "photo", "options": [
+          { "value": "photo", "label": { "en": "Instant photo", "id": "Foto instan" } },
+          { "value": "print", "label": { "en": "Print with a thin line", "id": "Cetakan bergaris tipis" } },
+          { "value": "film", "label": { "en": "Film strip", "id": "Pita film" } },
+          { "value": "round", "label": { "en": "Rounded corners", "id": "Sudut membulat" } }
+        ] },
+        { "key": "size", "label": { "en": "Frame width (%)", "id": "Lebar bingkai (%)" }, "type": "number", "min": 1, "max": 20, "default": 6 },
+        { "key": "color", "label": { "en": "Frame color", "id": "Warna bingkai" }, "type": "color", "default": "#FFFFFF" },
+        { "key": "grow", "label": { "en": "Make the canvas bigger, so nothing is covered", "id": "Perbesar kanvas supaya tidak ada yang tertutup" }, "type": "check", "default": true },
+        { "key": "words", "label": { "en": "Caption (instant photo)", "id": "Tulisan (foto instan)" }, "type": "text", "default": "" }
+      ]
+    }
+  ]
+}

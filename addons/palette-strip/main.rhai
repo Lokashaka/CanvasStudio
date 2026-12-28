@@ -5,6 +5,9 @@ fn strip(input) {
     }
 
     let c = canvas();
+    if c.selection != () {
+        select(#{ shape: "none" });
+    }
     let size = min(c.width, c.height) * 0.09;
     let gap = size * 0.2;
     let total = colors.len() * (size + gap) - gap;
@@ -22,7 +25,7 @@ fn strip(input) {
         // Text goes on its own layers, so it comes after every swatch.
         let ty = if input.place == "top" { y + size + gap * 0.4 } else { y - gap * 1.4 };
         for i in 0..colors.len() {
-            text(#{ text: colors[i], x: x + i * step, y: ty, size: size * 0.2, color: colors[i] });
+            text(#{ text: colors[i], x: x + i * step, y: ty, size: max(size * 0.2, 4.0), color: colors[i] });
         }
     }
 }

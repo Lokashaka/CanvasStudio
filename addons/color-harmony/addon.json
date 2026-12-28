@@ -1,0 +1,36 @@
+{
+  "id": "color-harmony",
+  "name": { "en": "Color harmony", "id": "Harmoni warna" },
+  "version": "1.0.0",
+  "author": "Lokashaka",
+  "description": {
+    "en": "Starts from one color and paints a card of matching colors, each from dark to light.",
+    "id": "Berangkat dari satu warna, lalu melukis kartu berisi warna-warna yang serasi, masing-masing dari gelap ke terang."
+  },
+  "api": 1,
+  "commands": [
+    {
+      "id": "harmony",
+      "name": { "en": "Matching colors", "id": "Warna serasi" },
+      "about": { "en": "Pick colors from the card with the eyedropper, then hide its layer.", "id": "Ambil warna dari kartunya dengan pipet, lalu sembunyikan layernya." },
+      "inputs": [
+        { "key": "base", "label": { "en": "Start from", "id": "Warna awal" }, "type": "color" },
+        { "key": "kind", "label": { "en": "Harmony", "id": "Harmoni" }, "type": "choice", "default": "split", "options": [
+          { "value": "opposite", "label": { "en": "Opposite: strong contrast", "id": "Berseberangan: kontras kuat" } },
+          { "value": "near", "label": { "en": "Neighbors: calm", "id": "Bertetangga: tenang" } },
+          { "value": "split", "label": { "en": "Split opposite: lively", "id": "Berseberangan terbagi: hidup" } },
+          { "value": "three", "label": { "en": "Three even steps: playful", "id": "Tiga sama jauh: ceria" } },
+          { "value": "four", "label": { "en": "Four even steps: colorful", "id": "Empat sama jauh: ramai" } }
+        ] },
+        { "key": "size", "label": { "en": "Card size (%)", "id": "Ukuran kartu (%)" }, "type": "number", "min": 10, "max": 90, "default": 30 },
+        { "key": "place", "label": { "en": "Corner", "id": "Sudut" }, "type": "choice", "default": "br", "options": [
+          { "value": "br", "label": { "en": "Bottom right", "id": "Kanan bawah" } },
+          { "value": "bl", "label": { "en": "Bottom left", "id": "Kiri bawah" } },
+          { "value": "tr", "label": { "en": "Top right", "id": "Kanan atas" } },
+          { "value": "tl", "label": { "en": "Top left", "id": "Kiri atas" } }
+        ] },
+        { "key": "second", "label": { "en": "Use the match as my second color", "id": "Jadikan pasangannya warna kedua" }, "type": "check", "default": false }
+      ]
+    }
+  ]
+}
