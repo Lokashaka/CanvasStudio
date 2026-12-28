@@ -57,9 +57,10 @@ def gambar():
     ASET.mkdir(parents=True); ikon = Image.open(AKAR / "assets" / "icon.png").convert("RGBA")
     for n, w, h in [("StoreLogo", 50, 50), ("Square44x44Logo", 44, 44), ("Square71x71Logo", 71, 71), ("Square150x150Logo", 150, 150), ("Wide310x150Logo", 310, 150), ("Square310x310Logo", 310, 310)]:
         for s in (100, 125, 150, 200, 400):
-            im = petak(ikon, round(w * s / 100), round(h * s / 100), n in ("StoreLogo", "Square44x44Logo")); im.save(ASET / f"{n}.scale-{s}.png")
+            if w == 310 and s == 400: continue  # Windows memakai ukuran 200; tanpa ini paket muat di batas unggah 10 MB
+            im = petak(ikon, round(w * s / 100), round(h * s / 100), n in ("StoreLogo", "Square44x44Logo")); im.save(ASET / f"{n}.scale-{s}.png", optimize=True)
     for s in (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256):
-        for akhiran in ("", "_altform-unplated", "_altform-lightunplated"): ikon.resize((s, s), Image.LANCZOS).save(ASET / f"Square44x44Logo.targetsize-{s}{akhiran}.png")
+        for akhiran in ("", "_altform-unplated", "_altform-lightunplated"): ikon.resize((s, s), Image.LANCZOS).save(ASET / f"Square44x44Logo.targetsize-{s}{akhiran}.png", optimize=True)
 
 
 def petak(ikon, w, h, bulat):

@@ -29,6 +29,7 @@ for d, n in (("crt", "COPYING.MinGW-w64-runtime.txt"), ("winpthreads", "COPYING"
 nama = sys.argv[2] if len(sys.argv) > 2 else "CanvasStudio"
 out = [f"{nama} uses the following third-party libraries. Each one keeps its own license;", "the no-selling condition of the CanvasStudio license does not apply to them.", ""] + daftar
 if tanpa: out += ["", "These packages ship without a license file. They use the license named here, with the standard text below:"] + [f"- {a}: {b}. {c}" for a, b, c in tanpa]
-for t, who in teks.items(): out += ["", "=" * 78, "Applies to: " + "; ".join(who), "=" * 78, "", t]
+# Teks yang mirip berdampingan supaya paket MSIX, yang dikompres per 64 KB, lebih kecil.
+for t, who in sorted(teks.items(), key=lambda i: re.sub(r"\W+", " ", re.sub(r"(?im)^.*copyright.*$", "", i[0])).strip().lower()): out += ["", "=" * 78, "Applies to: " + "; ".join(who), "=" * 78, "", t]
 pathlib.Path(sys.argv[1]).write_text("\n".join(out) + "\n", "utf8", newline="\r\n")
 print(f"{len(daftar)} pustaka, {len(teks)} teks lisensi, {len(tanpa)} tanpa file:", *[f"{a} [{b}]" for a, b, _ in tanpa])
