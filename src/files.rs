@@ -17,6 +17,8 @@ impl Default for Jobs { fn default() -> Self { let (tx, rx) = mpsc::channel(); J
 pub fn data_dir() -> PathBuf { let d = std::env::var_os("CANVASSTUDIO_DATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("CanvasStudio")); let _ = std::fs::create_dir_all(&d); d }
 pub fn autosave_path() -> PathBuf { data_dir().join("autosave.cstudio") }
 pub fn board_path() -> PathBuf { data_dir().join("papan.cstudio") }
+/// Halaman canvasstudio.art dalam bahasa yang sedang dipakai.
+pub fn open_site(path: &str) { open_web(&format!("https://canvasstudio.art{}{path}", if crate::lang::is_id() { "/id" } else { "" })); }
 /// Buka halaman web di browser bawaan. Di selftest alamatnya hanya dicatat.
 #[cfg(not(feature = "selftest"))] pub fn open_web(url: &str) { let w = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>(); unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), w("open").as_ptr(), w(url).as_ptr(), std::ptr::null(), std::ptr::null(), 1); } }
 #[cfg(feature = "selftest")] pub fn open_web(url: &str) { WEB.with(|w| *w.borrow_mut() = url.into()); }
